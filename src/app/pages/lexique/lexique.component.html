@@ -6,7 +6,7 @@
     </div>
   </header>
 
-  <div class="gp-card lexique-tools">
+  <div class="gp-card lexique-tools" #tools>
     <div class="gp-card__body">
       <label class="form-label" for="lexique-search">{{ 'glossary.search.label' | t }}</label>
       <div class="lexique-search">
@@ -72,7 +72,7 @@
                   }
                   @if (item.guide) {
                     <p class="mb-0">
-                      <a [href]="guideHref(item.guide)">
+                      <a [href]="guideHref(item.guide, item.id)" (click)="rememberTerm(item.id)">
                         <i class="bi bi-book" aria-hidden="true"></i>
                         {{ 'glossary.guideLink' | t }}<span class="visually-hidden"> : {{ item.term }}</span>
                       </a>

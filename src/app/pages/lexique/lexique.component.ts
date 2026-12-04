@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, computed, inject, signal} from '@angular/core';
+import {AfterViewInit, Component, computed, ElementRef, inject, OnDestroy, signal, ViewChild} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {I18nService} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
@@ -19,6 +19,9 @@ export interface LexiqueGroup {
   items: LexiqueItem[];
 }
 
+/** Variable CSS (sur `<html>`) : hauteur des éléments collés sous l'en-tête. */
+const STICKY_OFFSET = '--gp-sticky-offset';
+
 /** Minuscules sans accents, pour le tri, le regroupement et la recherche. */
 export function normalizeForSearch(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -35,6 +38,12 @@ export function normalizeForSearch(text: string): string {
  * À l'arrivée sur la page, le focus est dans le champ de recherche : par `RouteFocusService`
  * (attribut `data-route-focus`) après une navigation, et ici au chargement direct de la page.
  * Une adresse visant un terme (`#/lexique#term-<id>`) place plutôt le focus sur ce terme.
+ *
+ * La carte de recherche et des lettres reste visible en haut de l'écran pendant le défilement
+ * (sauf sur un écran peu haut) : sa hauteur est publiée dans `--gp-sticky-offset` pour que les
+ * titres atteints par un lien ou par le clavier ne passent pas dessous. Un lien vers le guide
+ * remplace l'adresse de la page par celle du terme : le bouton Précédent du navigateur ramène
+ * sur ce terme, et la page du guide propose « Retour au lexique ».
  */
 @Component({
   selector: 'app-lexique',
@@ -43,9 +52,12 @@ export function normalizeForSearch(text: string): string {
   templateUrl: './lexique.component.html',
   styleUrl: './lexique.component.scss',
 })
-export class LexiqueComponent implements AfterViewInit {
+export class LexiqueComponent implements AfterViewInit, OnDestroy {
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute, {optional: true});
+
+  @ViewChild('tools') private tools?: ElementRef<HTMLElement>;
+  private toolsObserver: ResizeObserver | null = null;
 
   /** Texte saisi dans le champ de recherche. */
   readonly query = signal('');
@@ -87,6 +99,7 @@ export class LexiqueComponent implements AfterViewInit {
   readonly count = computed(() => this.groups().reduce((total, group) => total + group.items.length, 0));
 
   ngAfterViewInit(): void {
+    this.watchStickyTools();
     const fragment = this.route?.snapshot.fragment;
     if (fragment) {
       // Après le rendu de la page et la remise en haut faite par le routeur.
@@ -109,9 +122,27 @@ export class LexiqueComponent implements AfterViewInit {
     return `#/lexique#${anchor}`;
   }
 
-  guideHref(link: LexiqueGuideLink): string {
+  ngOnDestroy(): void {
+    this.toolsObserver?.disconnect();
+    document.documentElement.style.removeProperty(STICKY_OFFSET);
+  }
+
+  /**
+   * Lien vers le guide depuis le terme `termId` : la page du guide reçoit `?lexique=<termId>`
+   * pour proposer « Retour au lexique » vers ce terme.
+   */
+  guideHref(link: LexiqueGuideLink, termId?: string): string {
     const page = link.page ? `/guide/${link.page}` : '/guide';
-    return link.section ? `#${page}#${link.section}` : `#${page}`;
+    const query = termId ? `?lexique=${encodeURIComponent(termId)}` : '';
+    return `#${page}${query}${link.section ? '#' + link.section : ''}`;
+  }
+
+  /**
+   * Avant d'ouvrir le guide : l'adresse de la page devient celle du terme, sans navigation,
+   * pour que le bouton Précédent du navigateur ramène sur ce terme et non en haut du lexique.
+   */
+  rememberTerm(termId: string): void {
+    history.replaceState(history.state, '', this.hrefFor('term-' + termId));
   }
 
   /** Lien vers une lettre ou un terme : défilement sans changer de route. */
@@ -124,6 +155,23 @@ export class LexiqueComponent implements AfterViewInit {
     // Terme masqué par la recherche : on l'affiche avant d'y aller.
     this.query.set('');
     setTimeout(() => this.scrollTo(anchor));
+  }
+
+  /**
+   * Publie la hauteur de la carte de recherche quand elle reste collée en haut de l'écran
+   * (`--gp-sticky-offset`, utilisée par les marges de défilement), 0 sinon.
+   */
+  private watchStickyTools(): void {
+    const tools = this.tools?.nativeElement;
+    if (!tools || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      const sticky = getComputedStyle(tools).position === 'sticky';
+      document.documentElement.style.setProperty(STICKY_OFFSET, sticky ? `${Math.ceil(tools.offsetHeight)}px` : '0px');
+    };
+    this.toolsObserver = new ResizeObserver(update);
+    this.toolsObserver.observe(tools);
+    this.toolsObserver.observe(document.documentElement);
+    update();
   }
 
   /**

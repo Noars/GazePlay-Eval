@@ -353,6 +353,15 @@
   z-index: 900;
 }
 
+/* « Retour au lexique », visible où que l'on soit dans la page quand on vient du lexique. */
+.glossary-return {
+  position: fixed;
+  right: var(--gp-space-4);
+  bottom: var(--gp-space-4);
+  z-index: 900;
+  box-shadow: var(--gp-shadow-md);
+}
+
 @media (min-width: 992px) {
   .scroll-bottom-button {
     left: calc(var(--gp-sidebar-width) + var(--gp-space-4));

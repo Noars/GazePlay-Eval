@@ -189,6 +189,7 @@ export const EN: Record<TranslationKey, string> = {
   'glossary.empty.title': 'No term matches “{query}”',
   'glossary.empty.body': 'Check the spelling or try another word.',
   'glossary.seeAlso': 'See also:',
+  'guide.backToGlossary': 'Back to the glossary',
   'glossary.guideLink': 'Learn more in the guide',
 
   'options.title': 'Options and accessibility',

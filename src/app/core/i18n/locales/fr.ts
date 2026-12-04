@@ -191,6 +191,7 @@ export const FR = {
   'glossary.empty.body': 'Vérifiez l\'orthographe ou essayez un autre mot.',
   'glossary.seeAlso': 'Voir aussi :',
   'glossary.guideLink': 'En savoir plus dans le guide',
+  'guide.backToGlossary': 'Retour au lexique',
 
   'options.title': 'Options et accessibilité',
   'options.lead': 'Adaptez l\'affichage à vos besoins. Les réglages s\'appliquent immédiatement et sont enregistrés sur cet appareil uniquement.',

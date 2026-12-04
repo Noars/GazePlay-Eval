@@ -186,10 +186,32 @@ describe('LexiqueComponent', () => {
     const article = (fixture.nativeElement as HTMLElement).querySelector('#term-slot')!.closest('article')!;
     const link = article.querySelector('a[href^="#/guide"]') as HTMLAnchorElement;
 
-    expect(link.getAttribute('href')).toBe('#/guide/sauvegardes#my-saves');
+    expect(link.getAttribute('href')).toBe('#/guide/sauvegardes?lexique=slot#my-saves');
     expect(link.textContent).toContain('En savoir plus dans le guide');
     expect(link.textContent).toContain('Emplacement');
     expect(component.guideHref({page: 'creation'})).toBe('#/guide/creation');
+  });
+
+  it('clic sur un lien vers le guide → l\'adresse de la page devient celle du terme (Précédent y ramène)', () => {
+    const replace = vi.spyOn(history, 'replaceState').mockImplementation(() => undefined);
+    const article = (fixture.nativeElement as HTMLElement).querySelector('#term-slot')!.closest('article')!;
+    const link = article.querySelector('a[href^="#/guide"]') as HTMLAnchorElement;
+    link.addEventListener('click', event => event.preventDefault());
+
+    link.click();
+
+    expect(replace).toHaveBeenCalledWith(history.state, '', '#/lexique#term-slot');
+  });
+
+  it('recherche et lettres collées en haut pendant le défilement : leur hauteur décale les ancres', () => {
+    const tools = (fixture.nativeElement as HTMLElement).querySelector('.lexique-tools') as HTMLElement;
+    const offset = () => document.documentElement.style.getPropertyValue('--gp-sticky-offset');
+
+    expect(getComputedStyle(tools).position).toBe('sticky');
+    expect(offset()).toBe(`${Math.ceil(tools.offsetHeight)}px`);
+
+    fixture.destroy();
+    expect(offset()).toBe('');
   });
 
   it('normalizeForSearch → minuscules sans accents', () => {

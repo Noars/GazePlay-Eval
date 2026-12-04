@@ -8,7 +8,7 @@ html {
   // La taille de base est fixée par la préférence « Taille du texte » (font-size en %).
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--gp-header-height) + var(--gp-space-4));
+  scroll-padding-top: calc(var(--gp-header-height) + var(--gp-sticky-offset, 0px) + var(--gp-space-4));
 }
 
 body {

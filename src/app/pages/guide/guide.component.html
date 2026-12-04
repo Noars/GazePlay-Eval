@@ -1,6 +1,12 @@
 <div class="gp-page">
   <router-outlet></router-outlet>
 </div>
+@if (glossaryReturn(); as back) {
+  <a class="glossary-return gp-btn gp-btn--primary" [href]="back.href">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    {{ 'guide.backToGlossary' | t }}<span class="visually-hidden"> : {{ back.term }}</span>
+  </a>
+}
 <button type="button"
         class="scroll-bottom-button gp-btn gp-btn--secondary gp-btn--icon"
         (click)="scrollToBottom()"
