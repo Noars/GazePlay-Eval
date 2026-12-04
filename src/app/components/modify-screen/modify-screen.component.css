@@ -239,9 +239,10 @@
   margin: var(--gp-space-3);
 }
 
+/* Grille centrée par ses marges automatiques : si elle dépasse, elle se cale à gauche et reste
+   entièrement accessible par le défilement (un justify-content: center la couperait à gauche). */
 .canvas {
   display: flex;
-  justify-content: center;
   min-height: 16rem;
   padding: var(--gp-space-6) var(--gp-space-5);
   overflow: auto;

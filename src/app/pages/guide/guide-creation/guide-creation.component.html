@@ -30,7 +30,7 @@
           steps.</p>
 
         <figure class="guide-figure">
-          <img src="assets/guide/images/en/steps-bar.png" width="1032" height="123" loading="lazy"
+          <img src="assets/guide/images/en/steps-bar.png" width="1184" height="116" loading="lazy"
                alt="Step bar: steps 1 and 2 are marked with a green tick, step 3 Mode and settings is highlighted in blue, steps 4 and 5 show their number in a grey circle.">
           <figcaption>The step bar during step 3.</figcaption>
         </figure>
@@ -178,6 +178,8 @@
           <li><strong>Add a screen</strong>: the <strong>Instruction</strong>, <strong>Stimuli</strong> and
             <strong>Transition</strong> buttons add a screen at the end of the list, pre-filled with the global settings.</li>
           <li>Click a screen to see its preview on the right; double-click it (or use <strong>Edit this screen</strong>) to edit it.</li>
+          <li>The preview of a stimulus screen shows its settings, its grid as in the editor (number, answer and state of
+            each cell, hatched cells not displayed) and the summary of its cells.</li>
           <li>A screen containing files that GazePlay-Learning cannot read shows a yellow triangle in front of its name.
             Its preview lists these files, marks the cells concerned with a triangle and does not play these sounds or
             videos (see <a routerLink="/guide/depannage" fragment="export-blocked">Troubleshooting</a>).</li>
@@ -201,7 +203,7 @@
         <p>At the top of the editor, <strong>Screen type</strong> lets you turn the screen into an instruction,
           stimulus or transition screen. A confirmation is requested: the current content of the screen (media,
           cells, text) is removed and its settings are replaced by the global settings. When you are done, click
-          <strong>Finish and return to the list</strong> (top or bottom of the page): this is when the changes to the
+          <strong>Finish and return to the list</strong> (top right of the editor): this is when the changes to the
           screen are saved.</p>
 
         <h3 class="guide-subheading">Transition screen</h3>
@@ -261,11 +263,11 @@
           press <kbd>Esc</kbd> to close them.</p>
 
         <figure class="guide-figure">
-          <img src="assets/guide/images/en/stimuli-editor.png" width="868" height="946" loading="lazy"
-               alt="Stimulus screen editor. In the centre, a grid of 2 rows and 4 columns with its toolbar: Duplicate, Swap, Multiple selection, Delete, Undo and the zoom buttons. The cells show a thumbnail of their image and the name of their files. Cell 1 is selected. On the right, the Cell 1 panel with the Correct answer and Wrong answer buttons, Correct answer being chosen, the image of a robin, the accepted formats, the Crop and Remove the image buttons, the Sound part, the Clear the cell and Done buttons, and the buttons to add a cell next to this one.">
+          <img src="assets/guide/images/en/stimuli-editor.png" width="1136" height="1014" loading="lazy"
+               alt="Stimulus screen editor. At the top, the Screen settings bar: Grid 2 × 4, Next screen no limit, Selection 3 · Correct answers, Fixation 1.5 s, Behaviour fixed order · hidden after selection, Screen sound none. Below, a grid of 2 rows and 4 columns with its toolbar and, under the grid, its summary: 6 displayed cells including 3 correct answers, 2 empty displayed cells, 2 cells not displayed. Each cell carries its number at the bottom right; the cells not displayed are hatched. Cell 1 is selected. On the right, the Cell 1 panel: Display the cell Yes, Answer Correct answer, the Image row unfolded with the image of a robin, the Crop and Remove the image buttons, the folded Sound row and the red Clear the cell button.">
           <figcaption>
-            The grid and the panel of cell 1. Each cell shows a thumbnail of its image and the name of its files. A green
-            tick marks a correct answer, a red cross a wrong answer.
+            The grid and the panel of cell 1. A green tick marks a correct answer, a red cross a wrong answer; the number
+            of the cell is at the bottom right. Hatched cells are not displayed to the participant.
             <a class="guide-figure__zoom" href="assets/guide/images/en/stimuli-editor.png" target="_blank" rel="noopener">View full size (new tab)</a>
           </figcaption>
         </figure>
@@ -278,30 +280,39 @@
           <li><strong>Screen sound</strong>: <strong>Play a sound?</strong> then <strong>Choose a sound</strong>, for a
             sound played on the screen.</li>
         </ul>
+        <p>The <strong>Behaviour</strong> button shows both the order of the cells (fixed or random) and what happens to a
+          cell once selected (hidden or still displayed).</p>
+
+        <p><strong>Reading the grid</strong>: each cell shows its number at the bottom right, its answer at the top right
+          (green tick or red cross, for displayed cells only), a thumbnail of its image and the names of its files. A cell
+          without image or sound reads <strong>Empty cell, displayed</strong> or <strong>Empty cell, not displayed</strong>.
+          A cell not displayed is hatched, and reads <strong>Not displayed</strong> if it contains media. Under the grid,
+          a summary counts the displayed cells (including correct answers), the empty displayed cells and the cells not
+          displayed.</p>
 
         <p><strong>Setting up a cell</strong>: click a cell (with the keyboard: arrows to move, <kbd>Enter</kbd> to
-          open). In the <strong>Cell</strong> panel:</p>
+          open). The <strong>Cell</strong> panel opens on the right; its cross closes it. In the panel:</p>
         <ul class="guide-list">
-          <li><strong>Show the empty cell?</strong> (only for a cell without image or sound): <strong>No</strong> by
-            default. A hidden cell is hatched in the grid: it does not appear during the assessment, cannot be selected
-            and is neither a correct nor a wrong answer. Choose <strong>Yes</strong> to show it empty. Adding an image or a
-            sound shows the cell automatically.</li>
-        </ul>
-        <ul class="guide-list">
-          <li><strong>Answer</strong>: <strong>Correct answer</strong> or <strong>Wrong answer</strong>.</li>
-          <li><strong>Image</strong>: <strong>Choose an image</strong>, <strong>Crop</strong> (move the frame or its
-            handles, or type the width and height in pixels, then confirm with <strong>Crop the image</strong>) and
-            <strong>Remove the image</strong>.</li>
-          <li><strong>Sound</strong>: <strong>Choose a sound</strong> (played when the participant looks at the cell)
-            and <strong>Remove the sound</strong>.</li>
-          <li><strong>Clear the cell</strong> removes its image and sound and sets it back to “Wrong answer”; a cell that
-            was shown stays shown. <strong>Done</strong> closes the panel.</li>
+          <li><strong>Display the cell</strong>: <strong>Yes</strong> or <strong>No</strong>, for any cell, with or without
+            media. A cell not displayed does not appear during the assessment and cannot be selected; its image and sound
+            stay in the assessment, but it is never a correct answer for GazePlay-Learning (its answer is kept for the
+            day you display it again). An empty cell is not displayed by default; the first image or sound added to it
+            displays it. After that, adding, replacing or removing media no longer changes its display.</li>
+          <li><strong>Answer</strong> (displayed cells only): <strong>Correct answer</strong> or <strong>Wrong
+            answer</strong>. An empty displayed cell can be a correct answer too.</li>
+          <li><strong>Image</strong> and <strong>Sound</strong>: each row shows the current file (or “none”); click it to
+            unfold it. <strong>Choose an image</strong>, <strong>Crop</strong> (move the frame or its handles, or type the
+            width and height in pixels, then confirm with <strong>Crop the image</strong>) and <strong>Remove the
+            image</strong>; <strong>Choose a sound</strong> (played when the participant looks at the cell) and
+            <strong>Remove the sound</strong>. Click the row again or press <kbd>Esc</kbd> to fold it.</li>
+          <li><strong>Clear the cell</strong> (red button, after a confirmation) removes its image and sound and sets it
+            back to “Wrong answer”; the cell keeps its display setting.</li>
         </ul>
 
         <p><strong>Adding cells</strong>: increase the number of rows or columns in <strong>Grid</strong>, or click a
           <strong>+</strong> button that appears when the mouse hovers over a cell at the edge of the grid (a row or a
-          column is added). New cells are hidden: open them and choose <strong>Yes</strong>, or add an image or a sound,
-          to show them.</p>
+          column is added). New cells are empty and not displayed: choose <strong>Yes</strong> in <strong>Display the
+          cell</strong>, or add an image or a sound, to display them.</p>
 
         <p><strong>The grid toolbar</strong>:</p>
         <ul class="guide-list">
@@ -309,14 +320,15 @@
             has content, you are asked whether to <strong>Replace</strong> it.</li>
           <li><strong>Swap</strong>: choose two cells to swap them, or a cell and an empty slot to move it.</li>
           <li><strong>Multiple selection</strong>: select several cells, then <strong>Delete selection</strong>.</li>
-          <li><strong>Delete</strong>: choose the cell to remove; it becomes empty and hidden, and the grid keeps its size.
+          <li><strong>Delete</strong>: choose the cell to remove; it becomes empty and not displayed, and the grid keeps its size.
             If cells contain media, a confirmation is requested.</li>
           <li><strong>Undo</strong>: undoes the last action (up to the last 20 actions), as long as you stay in this screen.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Zoom out</strong> /
-            <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Zoom in</strong>: shrink or enlarge the grid, handy for large grids.</li>
+            <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Zoom in</strong>: shrink or enlarge the grid, handy for large grids. If the grid is wider than the
+            area, scroll it sideways.</li>
         </ul>
         <p>While a tool is active, a message explains what to do; <strong>Exit mode</strong> stops it. A screen without
-          any shown cell is flagged in the screen preview and at step 5, without preventing the export.</p>
+          any displayed cell is flagged in the screen preview and at step 5, without preventing the export.</p>
 
         <p>When all your screens are ready, click <strong>Next: export</strong>.</p>
       </div>
@@ -396,7 +408,7 @@
         <p>Pendant toute la création, une barre en haut de la page affiche le nom de l'évaluation et les cinq étapes.</p>
 
         <figure class="guide-figure">
-          <img src="assets/guide/images/fr/steps-bar.png" width="1032" height="123" loading="lazy"
+          <img src="assets/guide/images/fr/steps-bar.png" width="1184" height="116" loading="lazy"
                alt="Barre d'étapes : les étapes 1 et 2 sont marquées d'une coche verte, l'étape 3 Mode et paramètres est mise en évidence en bleu, les étapes 4 et 5 affichent leur numéro dans un cercle gris.">
           <figcaption>La barre d'étapes pendant l'étape 3.</figcaption>
         </figure>
@@ -548,6 +560,8 @@
             <strong>Transition</strong> ajoutent un écran à la fin de la liste, pré-rempli avec les paramètres globaux.</li>
           <li>Cliquez sur un écran pour voir son aperçu à droite ; double-cliquez dessus (ou utilisez
             <strong>Modifier cet écran</strong>) pour le modifier.</li>
+          <li>L'aperçu d'un écran de stimuli montre ses réglages, sa grille comme dans l'éditeur (numéro, réponse et état de
+            chaque case, cases non affichées hachurées) et le résumé de ses cases.</li>
           <li>Un écran qui contient des fichiers que GazePlay-Learning ne lit pas porte un triangle jaune devant son
             nom. Son aperçu liste ces fichiers, signale les cases concernées par un triangle et ne lit pas ces sons ni
             ces vidéos (voir <a routerLink="/guide/depannage" fragment="export-blocked">Dépannage</a>).</li>
@@ -571,7 +585,7 @@
         <p>En haut de l'éditeur, <strong>Type d'écran</strong> permet de transformer l'écran en écran d'instruction, de
           stimuli ou de transition. Une confirmation est demandée : le contenu actuel de l'écran (médias, cases, texte)
           est retiré et ses réglages sont remplacés par les paramètres globaux. Quand vous avez fini, cliquez sur
-          <strong>Terminer et revenir à la liste</strong> (en haut ou en bas de la page) : c'est à ce moment que les
+          <strong>Terminer et revenir à la liste</strong> (en haut à droite de l'éditeur) : c'est à ce moment que les
           modifications de l'écran sont enregistrées.</p>
 
         <h3 class="guide-subheading">Écran de transition</h3>
@@ -633,11 +647,11 @@
           nouveau dessus ou appuyez sur <kbd>Échap</kbd> pour les refermer.</p>
 
         <figure class="guide-figure">
-          <img src="assets/guide/images/fr/stimuli-editor.png" width="868" height="954" loading="lazy"
-               alt="Éditeur d'un écran de stimuli. Au centre, une grille de 2 lignes et 4 colonnes avec sa barre d'outils : Dupliquer, Échanger, Sélection multiple, Supprimer, Annuler et les boutons de zoom. Les cases montrent une miniature de leur image et le nom de leurs fichiers. La case 1 est sélectionnée. À droite, le panneau Case 1 avec les boutons Bonne réponse et Mauvaise réponse, Bonne réponse étant choisi, l'image d'un rouge-gorge, les formats acceptés, les boutons Recadrer et Retirer l'image, la partie Son, les boutons Vider la case et Terminer, et les boutons pour ajouter une case à côté de celle-ci.">
+          <img src="assets/guide/images/fr/stimuli-editor.png" width="1136" height="1014" loading="lazy"
+               alt="Éditeur d'un écran de stimuli. En haut, la barre Réglages de l'écran : Grille 2 × 4, Passage sans limite, Sélection 3 · Bonnes réponses, Fixation 1,5 s, Comportement ordre fixe · cachés après sélection, Son de l'écran aucun. En dessous, une grille de 2 lignes et 4 colonnes avec sa barre d'outils et, sous la grille, son résumé : 6 cases affichées dont 3 bonnes réponses, 2 cases vides affichées, 2 cases non affichées. Chaque case porte son numéro en bas à droite ; les cases non affichées sont hachurées. La case 1 est sélectionnée. À droite, le panneau Case 1 : Afficher la case Oui, Réponse Bonne réponse, la rangée Image dépliée avec l'image d'un rouge-gorge, les boutons Recadrer et Retirer l'image, la rangée Son repliée et le bouton rouge Vider la case.">
           <figcaption>
-            La grille et le panneau de la case 1. Chaque case montre une miniature de son image et le nom de ses fichiers.
-            Une coche verte signale une bonne réponse, une croix rouge une mauvaise réponse.
+            La grille et le panneau de la case 1. Une coche verte signale une bonne réponse, une croix rouge une mauvaise
+            réponse ; le numéro de la case est en bas à droite. Les cases hachurées ne sont pas affichées au participant.
             <a class="guide-figure__zoom" href="assets/guide/images/fr/stimuli-editor.png" target="_blank" rel="noopener">Voir en grand (nouvel onglet)</a>
           </figcaption>
         </figure>
@@ -650,30 +664,42 @@
           <li><strong>Son de l'écran</strong> : <strong>Jouer un son ?</strong> puis <strong>Choisir un son</strong>,
             pour un son diffusé sur l'écran.</li>
         </ul>
+        <p>Le bouton <strong>Comportement</strong> indique à la fois l'ordre des cases (fixe ou aléatoire) et ce que
+          devient une case une fois sélectionnée (cachée ou toujours affichée).</p>
+
+        <p><strong>Lire la grille</strong> : chaque case affiche son numéro en bas à droite, sa réponse en haut à droite
+          (coche verte ou croix rouge, pour les cases affichées seulement), une miniature de son image et le nom de ses
+          fichiers. Une case sans image ni son porte la mention <strong>Case vide affichée</strong> ou <strong>Case vide
+          non affichée</strong>. Une case non affichée est hachurée, avec la mention <strong>Non affichée</strong> si elle
+          contient des médias. Sous la grille, un résumé compte les cases affichées (dont les bonnes réponses), les cases
+          vides affichées et les cases non affichées.</p>
 
         <p><strong>Configurer une case</strong> : cliquez sur une case (au clavier : flèches pour se déplacer,
-          <kbd>Entrée</kbd> pour l'ouvrir). Dans le panneau <strong>Case</strong> :</p>
+          <kbd>Entrée</kbd> pour l'ouvrir). Le panneau <strong>Case</strong> s'ouvre à droite ; sa croix le ferme. Dans le
+          panneau :</p>
         <ul class="guide-list">
-          <li><strong>Afficher la case vide ?</strong> (seulement pour une case sans image ni son) : <strong>Non</strong>
-            par défaut. Une case non affichée est hachurée dans la grille : elle n'apparaît pas pendant l'évaluation, ne
-            peut pas être sélectionnée et n'est ni bonne ni mauvaise réponse. Choisissez <strong>Oui</strong> pour
-            l'afficher vide. Ajouter une image ou un son affiche la case automatiquement.</li>
-        </ul>
-        <ul class="guide-list">
-          <li><strong>Réponse</strong> : <strong>Bonne réponse</strong> ou <strong>Mauvaise réponse</strong>.</li>
-          <li><strong>Image</strong> : <strong>Choisir une image</strong>, <strong>Recadrer</strong> (déplacez le cadre
-            ou ses poignées, ou saisissez la largeur et la hauteur en pixels, puis validez avec <strong>Recadrer
-            l'image</strong>) et <strong>Retirer l'image</strong>.</li>
-          <li><strong>Son</strong> : <strong>Choisir un son</strong> (joué quand le participant regarde la case) et
-            <strong>Retirer le son</strong>.</li>
-          <li><strong>Vider la case</strong> retire son image et son son, et la remet en « Mauvaise réponse » ; une case
-            affichée le reste. <strong>Terminer</strong> ferme le panneau.</li>
+          <li><strong>Afficher la case</strong> : <strong>Oui</strong> ou <strong>Non</strong>, pour toute case, avec ou
+            sans média. Une case non affichée n'apparaît pas pendant l'évaluation et ne peut pas être sélectionnée ; son
+            image et son son restent dans l'évaluation, mais elle n'est jamais une bonne réponse pour GazePlay-Learning (sa
+            réponse est conservée pour le jour où vous l'affichez à nouveau). Une case vide n'est pas affichée par défaut ;
+            la première image ou le premier son ajouté l'affiche. Ensuite, ajouter, remplacer ou retirer un média ne change
+            plus son affichage.</li>
+          <li><strong>Réponse</strong> (cases affichées seulement) : <strong>Bonne réponse</strong> ou <strong>Mauvaise
+            réponse</strong>. Une case vide affichée peut, elle aussi, être une bonne réponse.</li>
+          <li><strong>Image</strong> et <strong>Son</strong> : chaque rangée indique le fichier actuel (ou « aucune »,
+            « aucun ») ; cliquez dessus pour la déplier. <strong>Choisir une image</strong>, <strong>Recadrer</strong>
+            (déplacez le cadre ou ses poignées, ou saisissez la largeur et la hauteur en pixels, puis validez avec
+            <strong>Recadrer l'image</strong>) et <strong>Retirer l'image</strong> ; <strong>Choisir un son</strong> (joué
+            quand le participant regarde la case) et <strong>Retirer le son</strong>. Cliquez à nouveau sur la rangée ou
+            appuyez sur <kbd>Échap</kbd> pour la replier.</li>
+          <li><strong>Vider la case</strong> (bouton rouge, après confirmation) retire son image et son son, et la remet en
+            « Mauvaise réponse » ; la case garde son affichage.</li>
         </ul>
 
         <p><strong>Ajouter des cases</strong> : augmentez le nombre de lignes ou de colonnes dans <strong>Grille</strong>,
           ou cliquez sur un bouton <strong>+</strong> qui apparaît au survol d'une case au bord de la grille (une ligne ou
-          une colonne est ajoutée). Les nouvelles cases ne sont pas affichées : ouvrez-les et choisissez
-          <strong>Oui</strong>, ou ajoutez une image ou un son, pour les afficher.</p>
+          une colonne est ajoutée). Les nouvelles cases sont vides et non affichées : choisissez <strong>Oui</strong> dans
+          <strong>Afficher la case</strong>, ou ajoutez une image ou un son, pour les afficher.</p>
 
         <p><strong>La barre d'outils de la grille</strong> :</p>
         <ul class="guide-list">
@@ -685,7 +711,8 @@
             garde sa taille. Si des cases contiennent des médias, une confirmation est demandée.</li>
           <li><strong>Annuler</strong> : annule la dernière action (jusqu'aux 20 dernières), tant que vous restez dans cet écran.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Réduire l'aperçu</strong> /
-            <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Agrandir l'aperçu</strong> : utiles pour les grandes grilles.</li>
+            <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Agrandir l'aperçu</strong> : utiles pour les grandes grilles. Si la grille est plus large que la
+            zone, faites-la défiler horizontalement.</li>
         </ul>
         <p>Quand un outil est actif, un message indique quoi faire ; <strong>Quitter le mode</strong> l'arrête. Un écran
           sans aucune case affichée est signalé dans l'aperçu des écrans et à l'étape 5, sans empêcher l'export.</p>
