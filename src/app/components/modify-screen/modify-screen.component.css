@@ -62,8 +62,8 @@
 
 .stimuli-layout {
   display: grid;
-  grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr) minmax(17rem, 21rem);
-  grid-template-areas: "settings canvas inspector";
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+  grid-template-areas: "settings settings" "canvas inspector";
   gap: var(--gp-space-4);
   align-items: start;
 }
@@ -77,17 +77,71 @@
 .stimuli-layout__inspector {
   grid-area: inspector;
 }
-@media (max-width: 1279.98px) {
-  .stimuli-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
-    grid-template-areas: "canvas inspector" "settings settings";
-  }
-}
 @media (max-width: 899.98px) {
   .stimuli-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "canvas" "inspector" "settings";
+    grid-template-areas: "settings" "canvas" "inspector";
   }
+}
+
+/* Barre des réglages : un bouton par groupe, le groupe ouvert s'affiche dessous. */
+.settings-bar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gp-space-2);
+  padding: var(--gp-space-3) var(--gp-space-4);
+}
+.settings-bar__title {
+  margin: 0 var(--gp-space-2) 0 0;
+  font-size: var(--gp-text-md);
+  font-weight: 700;
+}
+.settings-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gp-space-1) var(--gp-space-2);
+  min-height: 2.5rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--gp-border-strong);
+  border-radius: var(--gp-radius-md);
+  background: var(--gp-surface);
+  color: var(--gp-text);
+  font: inherit;
+  font-size: var(--gp-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.settings-chip:hover {
+  background: var(--gp-surface-3);
+}
+.settings-chip.is-open {
+  border-color: var(--gp-primary);
+  background: var(--gp-primary-subtle);
+  box-shadow: inset 0 0 0 1px var(--gp-primary);
+}
+.settings-chip__value {
+  max-width: 14rem;
+  overflow: hidden;
+  color: var(--gp-primary-text);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-chip__icon {
+  transition: transform var(--gp-transition-fast);
+}
+.settings-chip.is-open .settings-chip__icon {
+  transform: rotate(180deg);
+}
+.settings-bar__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gp-space-2);
+  max-width: var(--gp-content-narrow);
+  padding: var(--gp-space-4);
+  border-top: 1px solid var(--gp-border);
 }
 
 @media (min-width: 900px) {
@@ -236,12 +290,6 @@
 .cell:hover {
   border-color: var(--gp-primary);
 }
-.cell--readonly {
-  cursor: default;
-}
-.cell--readonly:hover {
-  border-color: var(--gp-cell-border);
-}
 .cell__answer {
   position: absolute;
   top: 4px;
@@ -289,43 +337,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cell__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: calc(var(--gp-radius-md) - 2px);
-}
-.cell__sound {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: 50%;
-  background: var(--gp-primary);
-  color: var(--gp-on-primary);
-  cursor: pointer;
-}
-.cell__sound[aria-pressed=true] {
-  background: var(--gp-success);
-}
-.cell__empty-icon {
-  color: var(--gp-text-subtle);
-  font-size: 1.25rem;
-}
-
+/* Case non affichée au participant : hachurée. */
 .cell-slot.is-hidden .cell {
   border-style: dashed;
   border-color: var(--gp-border-strong);
-  background: transparent;
+  background: repeating-linear-gradient(45deg, var(--gp-surface-2) 0 8px, var(--gp-surface-3) 8px 16px);
   box-shadow: none;
 }
+.cell__hidden-label {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--gp-text-muted);
+  font-size: var(--gp-text-xs);
+  line-height: 1.15;
+  text-align: center;
+}
 
-.cell-slot.is-hidden .cell--readonly {
-  border-color: transparent;
+/* Petites cases : le texte ne tient pas ; hachures, pointillés et nom accessible suffisent. */
+@media (max-width: 576px) {
+  .cell__hidden-label {
+    display: none;
+  }
 }
 
 .cell-slot.is-active .cell {
@@ -426,25 +458,6 @@
   justify-content: center;
 }
 
-.adjacent-tools {
-  padding: var(--gp-space-3) var(--gp-space-4) var(--gp-space-4);
-  border-top: 1px solid var(--gp-border);
-}
-.adjacent-tools__label {
-  margin-bottom: var(--gp-space-2);
-  color: var(--gp-text-muted);
-  font-size: var(--gp-text-sm);
-  font-weight: 600;
-}
-.adjacent-tools__buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gp-space-1);
-}
-.adjacent-tools__buttons .gp-btn {
-  justify-content: flex-start;
-  border: 1px solid var(--gp-border);
-}
 
 /* --- Mode daltonisme (préférence `colorBlindMode`) ---------------------------------
    Les états de la grille ne doivent pas reposer sur la seule couleur :

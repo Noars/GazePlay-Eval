@@ -12,27 +12,38 @@
   </div>
 
   <div class="inspector__body">
-    <div class="answer-choice" role="radiogroup" aria-labelledby="cell-answer-label">
-      <span class="answer-choice__title" id="cell-answer-label">{{ 'cell.answer' | t }}</span>
-      <div class="answer-choice__options">
-        <span class="answer-choice__option answer-choice__option--good">
-          <input class="answer-choice__input" type="radio" id="cell-answer-good" name="cell-answer"
-                 [checked]="cell.goodAnswer === true"
-                 (change)="setGoodAnswer(true)">
-          <label class="answer-choice__label" for="cell-answer-good">
-            <i class="bi bi-check-lg" aria-hidden="true"></i> {{ 'editor.goodAnswer' | t }}
-          </label>
-        </span>
-        <span class="answer-choice__option answer-choice__option--wrong">
-          <input class="answer-choice__input" type="radio" id="cell-answer-wrong" name="cell-answer"
-                 [checked]="cell.goodAnswer !== true"
-                 (change)="setGoodAnswer(false)">
-          <label class="answer-choice__label" for="cell-answer-wrong">
-            <i class="bi bi-x-lg" aria-hidden="true"></i> {{ 'editor.wrongAnswer' | t }}
-          </label>
-        </span>
+    @if (!hasMedia) {
+      <div class="visibility-choice">
+        <app-choice-setting [label]="'cell.visible' | t"
+                            [hint]="'cell.visible.hint' | t"
+                            [ngModel]="visible"
+                            (ngModelChange)="setVisible($event)"></app-choice-setting>
       </div>
-    </div>
+    }
+
+    @if (visible) {
+      <div class="answer-choice" role="radiogroup" aria-labelledby="cell-answer-label">
+        <span class="answer-choice__title" id="cell-answer-label">{{ 'cell.answer' | t }}</span>
+        <div class="answer-choice__options">
+          <span class="answer-choice__option answer-choice__option--good">
+            <input class="answer-choice__input" type="radio" id="cell-answer-good" name="cell-answer"
+                   [checked]="cell.goodAnswer === true"
+                   (change)="setGoodAnswer(true)">
+            <label class="answer-choice__label" for="cell-answer-good">
+              <i class="bi bi-check-lg" aria-hidden="true"></i> {{ 'editor.goodAnswer' | t }}
+            </label>
+          </span>
+          <span class="answer-choice__option answer-choice__option--wrong">
+            <input class="answer-choice__input" type="radio" id="cell-answer-wrong" name="cell-answer"
+                   [checked]="cell.goodAnswer !== true"
+                   (change)="setGoodAnswer(false)">
+            <label class="answer-choice__label" for="cell-answer-wrong">
+              <i class="bi bi-x-lg" aria-hidden="true"></i> {{ 'editor.wrongAnswer' | t }}
+            </label>
+          </span>
+        </div>
+      </div>
+    }
 
     <!-- Image -->
     <section class="inspector__section" aria-labelledby="cell-image-title">

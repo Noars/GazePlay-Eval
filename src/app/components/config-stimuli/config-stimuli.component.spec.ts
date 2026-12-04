@@ -207,8 +207,10 @@ describe('ConfigStimuliComponent', () => {
   // ─── Réponse ──────────────────────────────────────────────────────────────
 
   it('réponse — deux boutons radio nommés, état suivi par la case', () => {
+    component.data.screen[0] = makeCell({visible: true});
+    fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const group = el.querySelector('[role="radiogroup"]')!;
+    const group = el.querySelector('.answer-choice[role="radiogroup"]')!;
     const good = el.querySelector<HTMLInputElement>('#cell-answer-good')!;
     const wrong = el.querySelector<HTMLInputElement>('#cell-answer-wrong')!;
 
@@ -446,5 +448,68 @@ describe('ConfigStimuliComponent', () => {
   it('saveProgress → autoSave(\'stimuli\')', () => {
     component.saveProgress();
     expect(autoSaveSpy.autoSave).toHaveBeenCalledWith('stimuli');
+  });
+
+  // ─── Affichage de la case vide ──────────────────────────────────────────────
+
+  /** Bouton « Oui » ou « Non » de la question « Afficher la case vide ? ». */
+  function visibilityOption(label: 'Oui' | 'Non'): HTMLInputElement | undefined {
+    const options = fixture.nativeElement.querySelectorAll('.visibility-choice .gp-segmented__option') as NodeListOf<HTMLElement>;
+    return Array.from(options).find(option => option.textContent?.trim() === label)?.querySelector('input') ?? undefined;
+  }
+
+  it('case vide → question « Afficher la case vide ? » sur Non, sans choix de réponse', async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.visibility-choice')?.textContent).toContain('Afficher la case vide ?');
+    expect(visibilityOption('Non')?.checked).toBe(true);
+    expect(el.querySelector('#cell-answer-good')).toBeNull();
+  });
+
+  it('case vide → « Oui » l\'affiche et propose la réponse ; « Non » la remet en mauvaise réponse', () => {
+    visibilityOption('Oui')!.click();
+    fixture.detectChanges();
+    expect(component.data.screen[0].visible).toBe(true);
+    const good = fixture.nativeElement.querySelector('#cell-answer-good') as HTMLInputElement;
+    good.click();
+    fixture.detectChanges();
+    expect(component.data.screen[0].goodAnswer).toBe(true);
+
+    component.setVisible(false);
+    fixture.detectChanges();
+    expect(component.data.screen[0]).toMatchObject({visible: false, goodAnswer: false});
+    expect(fixture.nativeElement.querySelector('#cell-answer-good')).toBeNull();
+  });
+
+  it('case avec une image ou un son → pas de question, la case est affichée', () => {
+    component.data.screen[0] = makeCell({soundName: 'chant.mp3', visible: false});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.visibility-choice')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#cell-answer-good')).not.toBeNull();
+  });
+
+  it('ajout d\'une image ou d\'un son → la case passe à « Oui »', async () => {
+    await component.getImageFile(new File(['img'], 'photo.png', {type: 'image/png'}));
+    expect(component.data.screen[0].visible).toBe(true);
+
+    component.data = {cell: 0, screen: {0: makeCell()}, cols: 2};
+    await component.getSoundFile(new File(['snd'], 'son.mp3', {type: 'audio/mpeg'}));
+    expect(component.data.screen[0].visible).toBe(true);
+  });
+
+  it('image retirée ou case vidée → la case reste affichée', async () => {
+    component.data.screen[0] = makeCell({imageId: 'TestProject/img.png', imageName: 'img.png'});
+    await component.deleteImage();
+    expect(component.data.screen[0].visible).toBe(true);
+
+    component.data.screen[0] = makeCell({soundId: 'TestProject/snd.mp3', soundName: 'snd.mp3'});
+    await component.deleteCell();
+    expect(component.data.screen[0].visible).toBe(true);
+  });
+
+  it('case vidée alors qu\'elle était vide et non affichée → reste non affichée', async () => {
+    await component.deleteCell();
+    expect(component.data.screen[0].visible).toBe(false);
   });
 });

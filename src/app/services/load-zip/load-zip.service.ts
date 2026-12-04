@@ -10,6 +10,7 @@ import {
 import {FormatTypeConfig} from '../../shared/dataBaseConfig';
 import {IndexedDBService} from '../indexedDB/indexed-db.service';
 import {saveModelDefault} from '../../shared/saveModel';
+import {normalizeStimuliCells} from '../../shared/stimuli-cells';
 
 /** Archive qui ne contient pas d'évaluation lisible (rien n'est importé). */
 export class InvalidEvaluationArchiveError extends Error {
@@ -303,6 +304,7 @@ export class LoadZipService {
             if (cell.imageName) cell.imageId = `${evalName}/${cell.imageName}`;
             if (cell.soundName) cell.soundId  = `${evalName}/${cell.soundName}`;
           }
+          normalizeStimuliCells(stimuliList);
 
           return {
             name: item['Name'] ?? 'Ecran ' + (index + 1),

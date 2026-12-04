@@ -16,7 +16,7 @@ Dernière mise à jour : ajout du mode daltonisme (octobre 2026).
 | Formulaires | Libellés associés (`label for`), groupes de boutons radio nommés (`role="radiogroup"`), aides reliées par `aria-describedby`, erreurs signalées par texte + `aria-invalid` (composants `shared/ui`). |
 | Aides contextuelles | Les icônes « i » à survoler (inaccessibles au clavier et au tactile) sont remplacées par des boutons « toggletip » (`HelpTipComponent`). |
 | Glisser-déposer | Toujours disponible, avec une alternative par boutons « monter / descendre » (WCAG 2.5.7) pour les champs participant et les écrans. |
-| Grille de stimuli | Cases = boutons nommés (« Case 4, ligne 2, colonne 2 : image chat.png, bonne réponse ») ; navigation aux flèches, Début, Fin ; Échap quitte un mode ; ajout de cases adjacentes possible depuis le panneau (alternative aux boutons « + » au survol) ; consignes de mode et résultats annoncés (`aria-live`). |
+| Grille de stimuli | Cases = boutons nommés (« Case 4, ligne 2, colonne 2 : image chat.png, bonne réponse ») ; navigation aux flèches, Début, Fin ; Échap quitte un mode ; consignes de mode et résultats annoncés (`aria-live`). Case non affichée : hachures **et** texte « Non affichée » (pas seulement la couleur), nom accessible « case vide non affichée ». Barre « Réglages de l'écran » : boutons `aria-expanded` / `aria-controls`, valeur actuelle dans le nom, panneau `role="region"` nommé par son bouton, Échap le referme et rend le focus au bouton. |
 | Dialogues | Fenêtres Material (focus piégé, Échap, retour du focus) ; menu mobile et aide en `<dialog>` natifs modaux ; confirmation avant toute action destructrice. |
 | Messages | Notifications dans des régions `status` / `alert` présentes en permanence ; type annoncé en texte (« Erreur : … ») ; durée réglable (0–30 s) ; erreurs affichées au moins 8 s. |
 | Couleurs | Jetons de couleur calculés pour viser 4,5:1 (texte) et 3:1 (bordures de champs, éléments d'interface) ; thèmes clair, sombre, contraste renforcé ; prise en charge de `forced-colors`. |
@@ -72,3 +72,7 @@ Dernière mise à jour : ajout du mode daltonisme (octobre 2026).
     à 2,02:1 (thème clair) et 1,58:1 (thème sombre), sous les 3:1 attendus par WCAG 1.4.1 (échec F73) ;
     le soulignement au survol et l'anneau de focus sont présents. Pistes : préférence activée par défaut,
     ou couleur de lien ajustée. Le contraste renforcé et le mode daltonisme soulignent toujours les liens.
+14. **Ajout d'une case à un endroit précis de la grille** (décision du 03/12/2026) : les boutons « + » au survol
+    d'une case de bord n'ont plus d'équivalent clavier (le bloc « Ajouter une case à côté de celle-ci » du panneau a
+    été retiré à la demande de l'utilisateur). Alternative clavier partielle : les champs Lignes / Colonnes du réglage
+    **Grille** ajoutent une ligne ou une colonne en bas ou à droite, pas au-dessus ni à gauche (WCAG 2.1.1 / 2.5.7).

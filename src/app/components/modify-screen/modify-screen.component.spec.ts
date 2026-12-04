@@ -457,6 +457,7 @@ describe('ModifyScreenComponent', () => {
     screen.values[9] = true;
     createComponent(screen);
     await fixture.whenStable();
+    component.toggleSetting('sound');
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
@@ -814,6 +815,7 @@ describe('ModifyScreenComponent', () => {
   it('champ « lignes » vidé dans le formulaire : les cases restent en place', async () => {
     createComponent(makeFilledGrid());
     await fixture.whenStable();
+    component.toggleSetting('grid');
     fixture.detectChanges();
 
     const rowsInput = fixture.nativeElement.querySelector('app-number-setting input') as HTMLInputElement;
@@ -1070,7 +1072,7 @@ describe('ModifyScreenComponent', () => {
   }
 
   function cell(overrides: any = {}): any {
-    return { imageName: '', imageId: '', imageFile: undefined, soundName: '', soundId: '', soundFile: undefined, goodAnswer: false, hidden: false, ...overrides };
+    return { imageName: '', imageId: '', imageFile: undefined, soundName: '', soundId: '', soundFile: undefined, goodAnswer: false, visible: true, ...overrides };
   }
 
   // ─── toggleDuplicateMode ────────────────────────────────────────────────────
@@ -1192,7 +1194,7 @@ describe('ModifyScreenComponent', () => {
   it('duplicateCell — copie image/son et incrémente le refCount des fichiers', async () => {
     const cells = {
       0: cell({ imageName: 'img.png', imageId: 'TestProject/img.png', soundName: 'snd.mp3', soundId: 'TestProject/snd.mp3' }),
-      1: cell({ hidden: true })
+      1: cell({ visible: false })
     };
     createComponent(makeStimuliGrid(1, 2, cells));
     await fixture.whenStable();
@@ -1201,13 +1203,13 @@ describe('ModifyScreenComponent', () => {
 
     expect(component.screenToModify.values[12][1].imageId).toBe('TestProject/img.png');
     expect(component.screenToModify.values[12][1].soundId).toBe('TestProject/snd.mp3');
-    expect(component.screenToModify.values[12][1].hidden).toBe(false);
+    expect(component.screenToModify.values[12][1].visible).toBe(true);
     expect(idbSpy.incrementRef).toHaveBeenCalledWith('TestProject/img.png');
     expect(idbSpy.incrementRef).toHaveBeenCalledWith('TestProject/snd.mp3');
   });
 
   it('duplicateCell — source sans fichier → aucun incrementRef', async () => {
-    const cells = { 0: cell({ imageName: 'libre' }), 1: cell({ hidden: true }) };
+    const cells = { 0: cell({ imageName: 'libre' }), 1: cell({ visible: false }) };
     createComponent(makeStimuliGrid(1, 2, cells));
     await fixture.whenStable();
 
@@ -1273,7 +1275,8 @@ describe('ModifyScreenComponent', () => {
     component.confirmDelete();
     await fixture.whenStable();
 
-    expect(component.screenToModify.values[12][0].hidden).toBe(true);
+    expect(component.screenToModify.values[12][0].visible).toBe(false);
+    expect(component.screenToModify.values[12][0].imageName).toBe('');
     expect(component.pendingDeleteCells).toBeNull();
     // Libération différée pour permettre l'annulation…
     expect(idbSpy.releaseFile).not.toHaveBeenCalled();
@@ -1293,9 +1296,9 @@ describe('ModifyScreenComponent', () => {
     expect(component.pendingDeleteCells).toBeNull();
   });
 
-  // ─── requestDelete (garde-fou dernière case) ────────────────────────────────
+  // ─── requestDelete ──────────────────────────────────────────────────────────
 
-  it('onDeleteClick (multi) — supprimer toutes les cases visibles → warning, aucune suppression', async () => {
+  it('onDeleteClick (multi) — toutes les cases supprimées → non affichées, grille conservée', async () => {
     const cells = { 0: cell({ imageName: 'a.png' }), 1: cell({ imageName: 'b.png' }) };
     createComponent(makeStimuliGrid(1, 2, cells));
     await fixture.whenStable();
@@ -1304,9 +1307,24 @@ describe('ModifyScreenComponent', () => {
     component.selectedCells.add(1);
 
     component.onDeleteClick();
+    expect(component.pendingDeleteCells).toStrictEqual([0, 1]);
+    component.confirmDelete();
 
-    expect(flashSpy.show).toHaveBeenCalledWith('warning', expect.any(String));
-    expect(component.pendingDeleteCells).toBeNull();
+    expect(component.screenToModify.values[12][0].visible).toBe(false);
+    expect(component.screenToModify.values[12][1].visible).toBe(false);
+    expect(Number(component.screenToModify.values[1])).toBe(2);
+    expect(flashSpy.show).not.toHaveBeenCalled();
+  });
+
+  it('suppression de la dernière colonne → la grille garde sa taille', async () => {
+    createComponent(makeStimuliGrid(1, 2, { 0: cell({ imageName: 'a.png' }), 1: cell() }));
+    await fixture.whenStable();
+    component.deleteMode = true;
+
+    component.openStimuliData(1);
+
+    expect(component.screenToModify.values[12][1].visible).toBe(false);
+    expect(Number(component.screenToModify.values[1])).toBe(2);
   });
 
   // ─── swapCells ──────────────────────────────────────────────────────────────
@@ -1435,7 +1453,7 @@ describe('ModifyScreenComponent', () => {
   // ─── openStimuliData — mode duplication ─────────────────────────────────────
 
   it('openStimuliData — duplication vers une case vide : duplique directement', async () => {
-    const cells = { 0: cell({ imageName: 'a.png', imageId: 'TestProject/a.png' }), 1: cell({ hidden: true }) };
+    const cells = { 0: cell({ imageName: 'a.png', imageId: 'TestProject/a.png' }), 1: cell({ visible: false }) };
     createComponent(makeStimuliGrid(1, 2, cells));
     await fixture.whenStable();
     component.duplicateMode = true;
@@ -1464,6 +1482,18 @@ describe('ModifyScreenComponent', () => {
     expect(component.pendingDuplicateTarget).toBe(1);
   });
 
+  it('openStimuliData — case non affichée : ouverte dans le panneau, toujours non affichée', async () => {
+    createComponent(makeStimuliGrid(1, 1, { 0: cell({ visible: false }) }));
+    await fixture.whenStable();
+    vi.spyOn(component, 'openOffcanvasStimuli').mockImplementation(() => undefined);
+
+    component.openStimuliData(0);
+
+    expect(component.activeCellIndex).toBe(0);
+    expect(component.screenToModify.values[12][0].visible).toBe(false);
+    expect(component.canUndo).toBe(false);
+  });
+
   it('openStimuliData — mode normal : ouvre le panneau de configuration', async () => {
     createComponent(makeStimuliGrid(1, 1, { 0: cell() }));
     await fixture.whenStable();
@@ -1477,20 +1507,13 @@ describe('ModifyScreenComponent', () => {
 
   // ─── canAddAdjacent ─────────────────────────────────────────────────────────
 
-  it('canAddAdjacent — voisin masqué → true (ajout possible)', async () => {
-    const cells = { 0: cell(), 1: cell({ hidden: true }) };
-    createComponent(makeStimuliGrid(1, 2, cells));
-    await fixture.whenStable();
-
-    expect(component.canAddAdjacent(0, 'right')).toBe(true);
-  });
-
-  it('canAddAdjacent — voisin visible → false (ajout impossible)', async () => {
-    const cells = { 0: cell(), 1: cell() };
+  it('canAddAdjacent — voisin dans la grille (affiché ou non) → false', async () => {
+    const cells = { 0: cell(), 1: cell({ visible: false }) };
     createComponent(makeStimuliGrid(1, 2, cells));
     await fixture.whenStable();
 
     expect(component.canAddAdjacent(0, 'right')).toBe(false);
+    expect(component.canAddAdjacent(1, 'left')).toBe(false);
   });
 
   it('canAddAdjacent — voisin hors grille → true', async () => {
@@ -1508,15 +1531,16 @@ describe('ModifyScreenComponent', () => {
     return e;
   }
 
-  it('addAdjacent — voisin masqué dans la grille → matérialise la case sans agrandir', async () => {
-    const cells = { 0: cell(), 1: cell({ hidden: true }) };
+  it('addAdjacent — voisin dans la grille → aucun changement', async () => {
+    const cells = { 0: cell(), 1: cell({ visible: false }) };
     createComponent(makeStimuliGrid(1, 2, cells));
     await fixture.whenStable();
 
     component.addAdjacent(clickEvent(), 0, 'right');
 
-    expect(component.screenToModify.values[12][1].hidden).toBe(false);
-    expect(Number(component.screenToModify.values[1])).toBe(2); // pas d'agrandissement
+    expect(component.screenToModify.values[12][1].visible).toBe(false);
+    expect(Number(component.screenToModify.values[1])).toBe(2);
+    expect(component.canUndo).toBe(false);
   });
 
   it('addAdjacent — bas hors grille → ajoute une ligne', async () => {
@@ -1526,6 +1550,8 @@ describe('ModifyScreenComponent', () => {
     component.addAdjacent(clickEvent(), 0, 'bottom');
 
     expect(Number(component.screenToModify.values[0])).toBe(2); // +1 ligne
+    // la case ajoutée est non affichée
+    expect(component.screenToModify.values[12][1].visible).toBe(false);
   });
 
   it('addAdjacent — haut hors grille → ajoute une ligne au-dessus et décale', async () => {
@@ -1558,6 +1584,7 @@ describe('ModifyScreenComponent', () => {
     expect(Number(component.screenToModify.values[1])).toBe(2);
     // l'ancienne case est décalée à droite (index 1)
     expect(component.screenToModify.values[12][1].imageName).toBe('base.png');
+    expect(component.screenToModify.values[12][0].visible).toBe(false);
   });
 
   // ─── setInstructionPreview / setStimuliPreview (révocation d'URL) ───────────
@@ -1625,27 +1652,6 @@ describe('ModifyScreenComponent', () => {
     expect(component.stimuliFile).toBe('');
   });
 
-  // ─── toggleVisualizationMode (mode visualisation réel) ──────────────────────
-
-  it('toggleVisualizationMode — active le mode, sort des modes d\'édition et affiche l\'image', async () => {
-    const mockFile = new File(['img'], 'a.png', { type: 'image/png' });
-    createComponent(makeStimuliGrid(1, 1, { 0: cell({ imageName: 'a.png', imageId: 'TestProject/a.png', imageFile: mockFile }) }));
-    await fixture.whenStable();
-    component.duplicateMode = true;
-    component.multiSelectMode = true;
-    component.selectedCells.add(0);
-
-    component.toggleVisualizationMode();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
-
-    expect(component.visualizationMode).toBe(true);
-    expect(component.duplicateMode).toBe(false);
-    expect(component.multiSelectMode).toBe(false);
-    expect(component.selectedCells.size).toBe(0);
-    expect(fixture.nativeElement.querySelector('img.cell__image')).not.toBeNull();
-  });
-
   // ─── Miniatures de la grille ─────────────────────────────────────────────────
 
   it('mode édition → miniature décorative de l\'image, nom toujours affiché', async () => {
@@ -1703,8 +1709,8 @@ describe('ModifyScreenComponent', () => {
     expect(target.imageFile).toBeUndefined();
   });
 
-  it('cellImageUrl — cases masquées ou sans image → aucune URL', async () => {
-    createComponent(makeStimuliGrid(1, 2, { 0: cell({ hidden: true, imageName: 'a.png' }), 1: cell({ imageName: '' }) }));
+  it('cellImageUrl — cases sans image → aucune URL', async () => {
+    createComponent(makeStimuliGrid(1, 2, { 0: cell({ visible: false }), 1: cell({ imageName: '' }) }));
     await fixture.whenStable();
 
     expect(component.cellImageUrl(component.screenToModify.values[12][0])).toBeNull();
@@ -1734,19 +1740,6 @@ describe('ModifyScreenComponent', () => {
     expect(component.cellLabel(1)).not.toContain('format non lu par GazePlay-Learning');
   });
 
-  it('openStimuliData — en mode visualisation → ne fait rien', async () => {
-    createComponent(makeStimuliGrid(1, 1, { 0: cell() }));
-    await fixture.whenStable();
-    component.visualizationMode = true;
-    vi.spyOn(component, 'openOffcanvasStimuli').mockImplementation(() => undefined);
-
-    component.openStimuliData(0);
-
-    expect(component.activeCellIndex).toBeNull();
-    expect(component.stimuliOffcanvasReady).toBe(false);
-    expect(component.openOffcanvasStimuli).not.toHaveBeenCalled();
-  });
-
   // ─── Annulation et médias ────────────────────────────────────────────────────
 
   it('undo après suppression → la case et ses médias sont restaurés, aucune libération à la sortie', async () => {
@@ -1762,7 +1755,7 @@ describe('ModifyScreenComponent', () => {
     await component.commitMediaJournal();
 
     expect(component.screenToModify.values[12][0].imageName).toBe('chat.png');
-    expect(component.screenToModify.values[12][0].hidden).toBe(false);
+    expect(component.screenToModify.values[12][0].visible).toBe(true);
     expect(idbSpy.releaseFile).not.toHaveBeenCalled();
     expect(idbSpy.deleteFile).not.toHaveBeenCalled();
   });
@@ -1889,10 +1882,23 @@ describe('ModifyScreenComponent', () => {
     expect(component.cellLabel(3)).toBe('Case 4, ligne 2, colonne 2 : image chat.png, son miaou.mp3, bonne réponse');
   });
 
-  it('cellLabel — emplacement vide → indiqué comme tel', async () => {
-    createComponent(makeStimuliGrid(1, 2, {0: cell(), 1: cell({hidden: true})}));
+  it('cellLabel — case non affichée → indiquée comme telle', async () => {
+    createComponent(makeStimuliGrid(1, 2, {0: cell(), 1: cell({visible: false})}));
     await fixture.whenStable();
-    expect(component.cellLabel(1)).toContain('emplacement vide');
+    expect(component.cellLabel(1)).toBe('Case 2, ligne 1, colonne 2 : case vide non affichée');
+  });
+
+  it('case non affichée → hachurée avec « Non affichée », sans pastille de réponse', async () => {
+    createComponent(makeStimuliGrid(1, 2, {0: cell(), 1: cell({visible: false})}));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const slots = fixture.nativeElement.querySelectorAll('.cell-slot');
+    expect(slots[0].classList).not.toContain('is-hidden');
+    expect(slots[1].classList).toContain('is-hidden');
+    expect(slots[1].textContent).toContain('Non affichée');
+    expect(slots[1].querySelector('.cell__answer')).toBeNull();
+    expect(slots[0].querySelector('.cell__answer')).not.toBeNull();
   });
 
   it('les cases sont des boutons nommés, une seule dans l\'ordre de tabulation', async () => {
@@ -1943,15 +1949,134 @@ describe('ModifyScreenComponent', () => {
     expect(component.modeHint).toContain('seconde case');
   });
 
-  it('addAdjacentToActive (alternative clavier aux « + ») → la case active suit son nouvel index', async () => {
-    createComponent(makeStimuliGrid(1, 1, {0: cell({imageName: 'base.png'})}));
+  // ─── Données antérieures à la clé `visible` ─────────────────────────────────
+
+  it('ngOnInit — anciennes cases : emplacement supprimé et case vide non affichés, case avec média affichée', async () => {
+    createComponent(makeStimuliGrid(1, 3, {
+      0: {imageName: 'a.png', soundName: '', goodAnswer: true, hidden: false},
+      1: {imageName: '', soundName: '', goodAnswer: false, hidden: true},
+      2: {imageName: '', soundName: '', goodAnswer: true},
+    }));
+    await fixture.whenStable();
+
+    const cells = component.screenToModify.values[12];
+    expect(cells[0]).toMatchObject({visible: true, goodAnswer: true});
+    expect(cells[1].visible).toBe(false);
+    expect(cells[2]).toMatchObject({visible: false, goodAnswer: false});
+    expect('hidden' in cells[1]).toBe(false);
+  });
+
+  it('agrandissement par les lignes ou colonnes → nouvelles cases non affichées', async () => {
+    createComponent(makeStimuliGrid(1, 1, {0: cell({imageName: 'a.png'})}));
+    await fixture.whenStable();
+
+    component.setGridSize(1, 3);
+
+    expect(component.screenToModify.values[12][1].visible).toBe(false);
+    expect(component.screenToModify.values[12][2].visible).toBe(false);
+  });
+
+  it('selectableMax → nombre de cases affichées (au moins 1)', async () => {
+    createComponent(makeStimuliGrid(1, 3, {0: cell({imageName: 'a.png'}), 1: cell(), 2: cell({visible: false})}));
+    await fixture.whenStable();
+    expect(component.selectableMax).toBe(2);
+
+    component.screenToModify.values[12] = {0: cell({visible: false}), 1: cell({visible: false}), 2: cell({visible: false})};
+    expect(component.selectableMax).toBe(1);
+  });
+
+  // ─── Barre des réglages ──────────────────────────────────────────────────────
+
+  it('en-tête → numéro de l\'écran sur le nombre d\'écrans', async () => {
+    fixture = TestBed.createComponent(ModifyScreenComponent);
+    component = fixture.componentInstance;
+    component.screenToModify = makeStimuli();
+    component.screenNumber = 3;
+    component.screenCount = 7;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.gp-page-header__eyebrow').textContent).toContain('Écran 3 sur 7');
+  });
+
+  it('barre des réglages → un bouton par groupe avec sa valeur, un seul groupe ouvert à la fois', async () => {
+    createComponent(makeStimuliGrid(2, 4, {}));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const chips = Array.from(fixture.nativeElement.querySelectorAll('.settings-chip') as NodeListOf<HTMLButtonElement>);
+    expect(chips.length).toBe(6);
+    expect(chips[0].textContent).toContain('2 × 4');
+    expect(chips.every(chip => chip.getAttribute('aria-expanded') === 'false')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.settings-bar__panel')).toBeNull();
+
+    chips[0].click();
+    fixture.detectChanges();
+    expect(chips[0].getAttribute('aria-expanded')).toBe('true');
+    expect(chips[0].getAttribute('aria-controls')).toBe('setting-panel-grid');
+    expect(fixture.nativeElement.querySelector('#setting-panel-grid')).not.toBeNull();
+
+    chips[2].click();
+    fixture.detectChanges();
+    expect(component.openSetting).toBe('selection');
+    expect(fixture.nativeElement.querySelector('#setting-panel-grid')).toBeNull();
+
+    chips[2].click();
+    fixture.detectChanges();
+    expect(component.openSetting).toBeNull();
+  });
+
+  it('barre des réglages — Échap → ferme le groupe et rend le focus à son bouton', async () => {
+    vi.useFakeTimers();
+    createComponent(makeStimuliGrid(1, 1, {0: cell()}));
+    fixture.detectChanges();
+    component.toggleSetting('fixation');
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('#setting-panel-fixation')
+      .dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    vi.runAllTimers();
+    fixture.detectChanges();
+
+    expect(component.openSetting).toBeNull();
+    expect(document.activeElement?.id).toBe('setting-chip-fixation');
+    vi.useRealTimers();
+  });
+
+  it('settingSummary → valeurs lisibles de chaque groupe', async () => {
+    const screen = makeStimuliGrid(2, 3, {});
+    screen.values[2] = true;
+    screen.values[3] = 12.5;
+    screen.values[4] = 1;
+    screen.values[5] = 'BonneReponse';
+    screen.values[6] = 2;
+    screen.values[7] = true;
+    screen.values[9] = true;
+    screen.values[10] = 'consigne.mp3';
+    createComponent(screen);
+    await fixture.whenStable();
+
+    expect(component.settingSummary('grid')).toBe('2 × 3');
+    expect(component.settingSummary('next')).toBe('12,5 s');
+    expect(component.settingSummary('selection')).toBe('2 · Bonnes réponses');
+    expect(component.settingSummary('fixation')).toBe('1 s');
+    expect(component.settingSummary('behaviour')).toBe('ordre aléatoire');
+    expect(component.settingSummary('sound')).toBe('consigne.mp3');
+
+    screen.values[2] = false;
+    screen.values[9] = false;
+    expect(component.settingSummary('next')).toBe('sans limite');
+    expect(component.settingSummary('sound')).toBe('aucun');
+  });
+
+  it('plus de bouton « Visualiser » ni d\'ajout de case depuis le panneau', async () => {
+    createComponent(makeStimuliGrid(1, 1, {0: cell()}));
     await fixture.whenStable();
     component.openStimuliData(0);
+    fixture.detectChanges();
 
-    component.addAdjacentToActive(new Event('click'), 'left');
-
-    expect(Number(component.screenToModify.values[1])).toBe(2);
-    expect(component.activeCellIndex).toBe(1);
-    expect(component.screenToModify.values[12][1].imageName).toBe('base.png');
+    const text = fixture.nativeElement.textContent;
+    expect(text).not.toContain('Visualiser');
+    expect(text).not.toContain('Ajouter une case à côté');
   });
 });

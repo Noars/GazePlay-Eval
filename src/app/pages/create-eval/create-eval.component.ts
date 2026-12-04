@@ -25,6 +25,7 @@ import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {findUnsupportedMedia, isSupportedMediaName} from '../../core/media/media-formats';
 import {INSTRUCTION_MEDIA_OPTIONS} from '../../components/global-instruction-screen/global-instruction-screen.component';
+import {countVisibleCells, isCellVisible} from '../../shared/stimuli-cells';
 
 type ScreenType = typeof transitionScreenConstModel | typeof instructionScreenConstModel | typeof stimuliScreenConstModel;
 
@@ -356,10 +357,18 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
     return !!name && !isSupportedMediaName(name, instructionMediaKind(screen.values[3]));
   }
 
+  protected readonly isCellVisible = isCellVisible;
+
+  /** Écran de stimuli dont aucune case n'est affichée : le participant ne verrait rien. */
+  hasNoVisibleCell(screen: screenTypeModel | null): boolean {
+    return screen?.type === stimuliScreenConstModel
+      && countVisibleCells(screen.values[12], screen.values[0], screen.values[1]) === 0;
+  }
+
   /** Vrai si au moins une case visible de l'écran sélectionné a un son. */
   hasSounds(): boolean {
     if (this.selectedScreen?.type !== stimuliScreenConstModel) return false;
-    return (Object.values(this.selectedScreen.values[12] ?? {}) as any[]).some(cell => cell && !cell.hidden && cell.soundName);
+    return (Object.values(this.selectedScreen.values[12] ?? {}) as any[]).some(cell => isCellVisible(cell) && cell.soundName);
   }
 
   onModifyScreenChange(event: { screen: screenTypeModel, flag: boolean }){
@@ -441,7 +450,7 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
     const total = Number(screen.values[0]) * Number(screen.values[1]);
     for (let i = 0; i < total; i++) {
       const cell = listScreen[i];
-      if (!cell || cell.hidden) continue;
+      if (!isCellVisible(cell)) continue;
 
       let file: Blob | undefined = cell.imageFile instanceof Blob ? cell.imageFile : undefined;
       if (!file && (cell.imageId || cell.imageName)) {
@@ -641,7 +650,7 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
     if (screen.type === stimuliScreenConstModel) {
       if (v[13] || v[10]) refs.push({id: v[13] || '', name: v[10] || '', type: 'sound'});
       for (const cell of Object.values(v[12] ?? {}) as any[]) {
-        if (!cell || cell.hidden) continue;
+        if (!cell) continue;
         if (cell.imageId || cell.imageName) refs.push({id: cell.imageId || '', name: cell.imageName || '', type: 'image'});
         if (cell.soundId || cell.soundName) refs.push({id: cell.soundId || '', name: cell.soundName || '', type: 'sound'});
       }

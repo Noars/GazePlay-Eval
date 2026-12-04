@@ -1,7 +1,10 @@
 import {Component, EventEmitter, inject, Input, OnChanges, OnDestroy, Output} from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
 import {firstValueFrom} from 'rxjs';
+import {FormsModule} from '@angular/forms';
 import {stimuliScreenValues} from '../../shared/screenModel';
+import {cellHasMedia, isCellVisible} from '../../shared/stimuli-cells';
+import {ChoiceSettingComponent} from '../../shared/ui/choice-setting/choice-setting.component';
 import {CropImageComponent} from '../crop-image/crop-image.component';
 import {AutoSaveService} from '../../services/auto-save/auto-save.service';
 import {FlashService} from '../../services/flash-message/flash.service';
@@ -13,8 +16,12 @@ import {I18nService} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 
 /**
- * Panneau de configuration d'une case de la grille de stimuli : réponse attendue, image
- * (avec recadrage) et son.
+ * Panneau de configuration d'une case de la grille de stimuli : affichage de la case vide,
+ * réponse attendue, image (avec recadrage) et son.
+ *
+ * Une case sans image ni son demande si elle doit être affichée (non par défaut) ; ajouter
+ * un média l'affiche, et elle le reste si le média est retiré. Une case non affichée n'a pas
+ * de réponse (toujours « mauvaise » dans les données).
  *
  * Les médias sont enregistrés dans IndexedDB dès leur sélection ; le remplacement ou la
  * suppression libère l'ancien média (supprimé seulement s'il n'est plus utilisé ailleurs).
@@ -23,7 +30,7 @@ import {TranslatePipe} from '../../core/i18n/translate.pipe';
  */
 @Component({
   selector: 'app-config-stimuli',
-  imports: [FilePickerComponent, TranslatePipe],
+  imports: [FilePickerComponent, ChoiceSettingComponent, FormsModule, TranslatePipe],
   templateUrl: './config-stimuli.component.html',
   standalone: true,
   styleUrl: './config-stimuli.component.css'
@@ -38,7 +45,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
 
   @Input() data!: {
     cell: number,
-    screen: { [key: number]: stimuliScreenValues & {hidden?: boolean} },
+    screen: { [key: number]: stimuliScreenValues },
     rows?: number,
     cols?: number,
   };
@@ -74,7 +81,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     return !!this.cell.soundName && !isSupportedMediaName(this.cell.soundName, 'sound');
   }
 
-  get cell(): stimuliScreenValues & {hidden?: boolean} {
+  get cell(): stimuliScreenValues {
     return this.data.screen[this.data.cell];
   }
 
@@ -119,8 +126,25 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     this.cell.goodAnswer = value;
   }
 
+  /** Vrai si la case a une image ou un son (elle est alors toujours affichée). */
+  get hasMedia(): boolean {
+    return cellHasMedia(this.cell);
+  }
+
+  /** Vrai si la case est affichée au participant. */
+  get visible(): boolean {
+    return isCellVisible(this.cell);
+  }
+
+  /** Affiche ou non la case vide ; une case non affichée redevient « mauvaise réponse ». */
+  setVisible(value: boolean): void {
+    this.cell.visible = value;
+    if (!value) this.cell.goodAnswer = false;
+  }
+
   async deleteImage(): Promise<void> {
     const cell = this.cell;
+    cell.visible = isCellVisible(cell);
     const ref = cell.imageId || cell.imageName;
     cell.imageId = '';
     cell.imageName = '';
@@ -132,6 +156,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
 
   async deleteSound(): Promise<void> {
     const cell = this.cell;
+    cell.visible = isCellVisible(cell);
     const ref = cell.soundId || cell.soundName;
     cell.soundId = '';
     cell.soundName = '';
@@ -141,7 +166,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     this.saveAutoService.autoSave('stimuli');
   }
 
-  /** Retire l'image et le son de la case (la case reste en place). */
+  /** Retire l'image et le son de la case (la case reste en place et garde son affichage). */
   async deleteCell(): Promise<void> {
     const cell = this.cell;
     const imageRef = cell.imageId || cell.imageName;
@@ -155,6 +180,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
       soundName: '',
       soundFile: undefined,
       goodAnswer: false,
+      visible: isCellVisible(cell),
     };
 
     await this.releaseSafely(imageRef, 'image');
@@ -260,6 +286,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
         this.missingSound = false;
         this.setSoundPreview(file);
       }
+      cell.visible = true;
       if (previousRef && previousRef !== id) {
         await this.releaseSafely(previousRef, type);
       }

@@ -3,6 +3,7 @@ import {formatTypeModel, saveModel, saveModelDefault} from '../../shared/saveMod
 import {FormatTypeConfig, SAVE_SLOT_LIST} from '../../shared/dataBaseConfig';
 import {screenTypeModel} from '../../shared/screenModel';
 import {SlotReservation, TabSessionService} from '../../core/tab/tab-session.service';
+import {normalizeScreensCells} from '../../shared/stimuli-cells';
 
 /** Évaluation de travail (sans les métadonnées ajoutées à l'écriture). */
 export type WorkingEval = Omit<saveModel, 'createdAt' | 'version'>;
@@ -99,11 +100,13 @@ export class SaveService {
   }
 
   /**
-   * Remplace l'évaluation de travail par le contenu d'une sauvegarde.
+   * Remplace l'évaluation de travail par le contenu d'une sauvegarde (cases des grilles mises
+   * au format actuel, clé `visible`).
    * @param save sauvegarde lue depuis un emplacement.
    * @param step étape à enregistrer (par défaut celle de la sauvegarde).
    */
   loadIntoWorkspace(save: saveModel, step: number = save.step): void {
+    normalizeScreensCells(save.listScreens);
     this.dataAuto = {
       nomEval: save.nomEval,
       format: save.format,

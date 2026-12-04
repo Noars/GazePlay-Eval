@@ -214,6 +214,20 @@ describe('DownloadEvalComponent', () => {
     expect(checks.length).toBe(2);
   });
 
+  it('computeChecks — aucune case affichée → avertissement dédié', () => {
+    const checks = component.computeChecks([
+      stimuliScreen({0: {imageName: '', soundName: '', visible: false}}),
+    ]);
+    expect(checks.map(check => check.message)).toStrictEqual(['« Grille » : aucune case n\'est affichée.']);
+  });
+
+  it('computeChecks — cases vides affichées → avertissement « aucune image ni son »', () => {
+    const checks = component.computeChecks([
+      stimuliScreen({0: {imageName: '', soundName: '', visible: true}}),
+    ]);
+    expect(checks.map(check => check.message)).toStrictEqual(['« Grille » : aucune case ne contient d\'image ou de son.']);
+  });
+
   it('computeChecks — écrans complets → aucune remarque', () => {
     const checks = component.computeChecks([
       stimuliScreen({0: {imageName: 'chat.png', soundName: '', hidden: false}}),

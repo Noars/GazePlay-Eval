@@ -276,11 +276,11 @@ export const LEXIQUE_ENTRIES: readonly LexiqueEntry[] = [
     id: 'cell',
     fr: {
       term: 'Case',
-      definition: 'Un emplacement de la grille d\'un écran de stimuli. Une case peut contenir une image, un son, ou les deux, et elle est marquée comme bonne ou mauvaise réponse. Elle se règle dans le panneau qui s\'ouvre quand on la sélectionne dans l\'éditeur.',
+      definition: 'Un emplacement de la grille d\'un écran de stimuli. Une case peut contenir une image, un son, ou les deux, et elle est marquée comme bonne ou mauvaise réponse. Une case sans image ni son n\'est affichée pendant l\'évaluation que si l\'on répond « Oui » à « Afficher la case vide ? » ; sinon elle est hachurée dans l\'éditeur. Elle se règle dans le panneau qui s\'ouvre quand on la sélectionne dans l\'éditeur.',
     },
     en: {
       term: 'Cell',
-      definition: 'A position in the grid of a stimulus screen. A cell can contain an image, a sound or both, and it is marked as a correct or wrong answer. It is set in the panel that opens when you select it in the editor.',
+      definition: 'A position in the grid of a stimulus screen. A cell can contain an image, a sound or both, and it is marked as a correct or wrong answer. A cell without image or sound is only shown during the assessment if “Show the empty cell?” is set to “Yes”; otherwise it is hatched in the editor. It is set in the panel that opens when you select it in the editor.',
     },
     related: ['grid', 'correct-answer', 'crop'],
     guide: {page: 'creation', section: 'create-eval'},

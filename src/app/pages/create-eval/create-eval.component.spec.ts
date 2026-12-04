@@ -337,6 +337,35 @@ describe('CreateEvalComponent', () => {
     expect(el.querySelector('.screen-item__warning')?.getAttribute('title')).toBe('Fichiers non lus par GazePlay-Learning');
   });
 
+  it('aperçu — case non affichée hachurée, case vide affichée numérotée', () => {
+    const el = showScreen({
+      name: 'Cases vides', type: 'stimuli',
+      values: [1, 3, false, 10, 1, 'Tout', 1, false, false, false, '', undefined, {
+        0: {imageName: 'chat.png', imageId: 'TestEval/chat.png', soundName: '', soundId: '', goodAnswer: true, visible: true},
+        1: {imageName: '', imageId: '', soundName: '', soundId: '', goodAnswer: false, visible: true},
+        2: {imageName: '', imageId: '', soundName: '', soundId: '', goodAnswer: false, visible: false},
+      }, ''],
+    });
+    const cells = el.querySelectorAll('.stimuli-preview__cell');
+
+    expect(Array.from(cells).map(cell => cell.classList.contains('is-hidden'))).toStrictEqual([false, false, true]);
+    expect(cells[1].textContent).toContain('2');
+    expect(cells[2].querySelector('.stimuli-preview__badge')).toBeNull();
+    expect(el.querySelector('#preview-no-visible-cell')).toBeNull();
+  });
+
+  it('aperçu — aucune case affichée → avertissement', () => {
+    const el = showScreen({
+      name: 'Rien', type: 'stimuli',
+      values: [1, 2, false, 10, 1, 'Tout', 1, false, false, false, '', undefined, {
+        0: {imageName: '', soundName: '', goodAnswer: false, visible: false},
+        1: {imageName: '', soundName: '', goodAnswer: false, hidden: true},
+      }, ''],
+    });
+
+    expect(el.querySelector('#preview-no-visible-cell')?.textContent).toContain('Aucune case n\'est affichée');
+  });
+
   it('aperçu — écran sans fichier incompatible → ni triangle ni avertissement', () => {
     const el = showScreen(stimuliScreen());
 

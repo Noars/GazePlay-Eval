@@ -1,7 +1,7 @@
 <div class="gp-page gp-page--wide editor" [class.editor--stimuli]="screenToModify.type === stimuliScreenConstModel">
   <header class="gp-page-header editor__header">
     <div class="gp-page-header__text">
-      <span class="gp-page-header__eyebrow">{{ 'editor.eyebrow' | t }}</span>
+      <span class="gp-page-header__eyebrow">{{ 'editor.eyebrow' | t: {n: screenNumber, total: screenCount} }}</span>
       <h1 class="gp-page-header__title gp-truncate">{{ screenToModify.name || ('createEval.unnamed' | t) }}</h1>
     </div>
     <button type="button" class="gp-btn gp-btn--primary" (click)="backToScreenList()">
@@ -172,81 +172,104 @@
   <!-- ===================== STIMULI ===================== -->
   @if (screenToModify.type === stimuliScreenConstModel) {
     <div class="stimuli-layout">
-      <!-- Réglages de l'écran -->
-      <section class="gp-card stimuli-layout__settings" aria-labelledby="stimuli-settings-title">
-        <div class="gp-card__header">
-          <h2 class="gp-card__title" id="stimuli-settings-title">{{ 'editor.stimuli.settings' | t }}</h2>
-        </div>
-        <div class="gp-card__body">
-          <!-- [0] lignes [1] colonnes [2] délai ? [3] durée [4] fixation [5] choix [6] nombre
-               [7] aléatoire [8] cacher [9] son ? [10] nom du son [12] cases [13] id du son -->
-          <h3 class="gp-subheading">{{ 'editor.grid' | t }}</h3>
-          <app-number-setting [label]="'screen.grid.rows' | t" [min]="1" step="1"
-                              [ngModel]="screenToModify.values[0]" (ngModelChange)="setGridSize(0, $event)"></app-number-setting>
-          <app-number-setting [label]="'screen.grid.columns' | t" [min]="1" step="1"
-                              [ngModel]="screenToModify.values[1]" (ngModelChange)="setGridSize(1, $event)"></app-number-setting>
-
-          <h3 class="gp-subheading">{{ 'screen.next.heading' | t }}</h3>
-          <app-choice-setting [label]="'editor.limitTime' | t"
-                              [(ngModel)]="screenToModify.values[2]"></app-choice-setting>
-          @if (screenToModify.values[2]) {
-            <app-number-setting [label]="'screen.maxTime.value' | t" [unit]="'screen.unit.seconds' | t" [min]="0.1" step="0.1"
-                                [(ngModel)]="screenToModify.values[3]"></app-number-setting>
+      <!-- Réglages de l'écran : un bouton par groupe, qui ouvre ses réglages sous la barre -->
+      <section class="gp-card stimuli-layout__settings settings-bar" aria-labelledby="stimuli-settings-title">
+        <div class="settings-bar__chips">
+          <h2 class="settings-bar__title" id="stimuli-settings-title">{{ 'editor.stimuli.settings' | t }}</h2>
+          @for (group of settingGroups; track group.key) {
+            <button type="button" class="settings-chip"
+                    [id]="'setting-chip-' + group.key"
+                    [class.is-open]="openSetting === group.key"
+                    [attr.aria-expanded]="openSetting === group.key"
+                    [attr.aria-controls]="openSetting === group.key ? 'setting-panel-' + group.key : null"
+                    (click)="toggleSetting(group.key)">
+              <span>{{ group.label | t }}</span>
+              <span class="settings-chip__value">{{ settingSummary(group.key) }}</span>
+              <i class="bi bi-chevron-down settings-chip__icon" aria-hidden="true"></i>
+            </button>
           }
+        </div>
 
-          <h3 class="gp-subheading">{{ 'editor.fixationSelection' | t }}</h3>
-          <app-number-setting [label]="'editor.fixationValidate' | t" [unit]="'screen.unit.seconds' | t" [min]="0.1" step="0.1"
-                              [(ngModel)]="screenToModify.values[4]"></app-number-setting>
-          <app-number-setting [label]="'editor.selectCount' | t"
-                              [min]="1" [max]="rows * cols" step="1"
-                              [(ngModel)]="screenToModify.values[6]">
-            <app-help-tip slot="label-addon" [topic]="'editor.selectCount.topic' | t" [text]="'editor.selectCount.tooltip' | t"></app-help-tip>
-          </app-number-setting>
-          <app-choice-setting [label]="'editor.selectionChoice' | t"
-                              [options]="selectionChoiceOptions"
-                              [(ngModel)]="screenToModify.values[5]">
-            <app-help-tip slot="label-addon" [topic]="'editor.selectionChoice.topic' | t" [text]="'editor.selectionChoice.tooltip' | t"></app-help-tip>
-          </app-choice-setting>
-
-          <h3 class="gp-subheading">{{ 'editor.behaviour' | t }}</h3>
-          <app-choice-setting [label]="'editor.randomPosition' | t"
-                              [(ngModel)]="screenToModify.values[7]"></app-choice-setting>
-          <app-choice-setting [label]="'editor.hideAfter' | t"
-                              [(ngModel)]="screenToModify.values[8]"></app-choice-setting>
-
-          <h3 class="gp-subheading">{{ 'editor.screenSound' | t }}</h3>
-          <app-choice-setting [label]="'editor.playSound' | t"
-                              [(ngModel)]="screenToModify.values[9]">
-            <app-help-tip slot="label-addon" [topic]="'editor.fileStorage.topic' | t" [text]="'editor.fileStorage.tooltip' | t"></app-help-tip>
-          </app-choice-setting>
-          @if (screenToModify.values[9]) {
-            <div class="sound-block">
-              <div class="gp-btn-group">
-                <app-file-picker [label]="'editor.choose.sound' | t" [accept]="mediaAcceptFor('sound')"
-                                 [fileName]="screenToModify.values[10]"
-                                 (fileSelected)="getStimuliSoundFile($event)"></app-file-picker>
-                <button type="button" class="gp-btn gp-btn--danger-outline gp-btn--icon"
-                        [disabled]="!haveStimuliSoundFile"
-                        [attr.aria-label]="'editor.removeScreenSound' | t" [title]="'editor.remove.sound' | t"
-                        (click)="deleteSoundStimuli()">
-                  <i class="bi bi-trash3" aria-hidden="true"></i>
-                </button>
-              </div>
-              <p class="gp-muted gp-text-sm mb-0">{{ 'media.formats' | t: {formats: mediaFormatsFor('sound')} }}</p>
-              @if (isUnsupportedMedia(screenToModify.values[10], 'sound')) {
-                <div class="gp-callout gp-callout--warning">
-                  <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                  <div class="gp-callout__body">
-                    <p>{{ 'media.unsupported' | t: {name: screenToModify.values[10], formats: mediaFormatsFor('sound')} }}</p>
+        <!-- [0] lignes [1] colonnes [2] délai ? [3] durée [4] fixation [5] choix [6] nombre
+             [7] aléatoire [8] cacher [9] son ? [10] nom du son [12] cases [13] id du son -->
+        @if (openSetting) {
+          <div class="settings-bar__panel" role="region"
+               [id]="'setting-panel-' + openSetting"
+               [attr.aria-labelledby]="'setting-chip-' + openSetting"
+               (keydown.escape)="closeSetting()">
+            @switch (openSetting) {
+              @case ('grid') {
+                <app-number-setting [label]="'screen.grid.rows' | t" [min]="1" step="1"
+                                    [ngModel]="screenToModify.values[0]" (ngModelChange)="setGridSize(0, $event)"></app-number-setting>
+                <app-number-setting [label]="'screen.grid.columns' | t" [min]="1" step="1"
+                                    [ngModel]="screenToModify.values[1]" (ngModelChange)="setGridSize(1, $event)"></app-number-setting>
+              }
+              @case ('next') {
+                <app-choice-setting [label]="'editor.limitTime' | t"
+                                    [(ngModel)]="screenToModify.values[2]"></app-choice-setting>
+                @if (screenToModify.values[2]) {
+                  <app-number-setting [label]="'screen.maxTime.value' | t" [unit]="'screen.unit.seconds' | t" [min]="0.1" step="0.1"
+                                      [(ngModel)]="screenToModify.values[3]"></app-number-setting>
+                }
+              }
+              @case ('selection') {
+                <app-number-setting [label]="'editor.selectCount' | t"
+                                    [min]="1" [max]="selectableMax" step="1"
+                                    [(ngModel)]="screenToModify.values[6]">
+                  <app-help-tip slot="label-addon" [topic]="'editor.selectCount.topic' | t" [text]="'editor.selectCount.tooltip' | t"></app-help-tip>
+                </app-number-setting>
+                <app-choice-setting [label]="'editor.selectionChoice' | t"
+                                    [options]="selectionChoiceOptions"
+                                    [(ngModel)]="screenToModify.values[5]">
+                  <app-help-tip slot="label-addon" [topic]="'editor.selectionChoice.topic' | t" [text]="'editor.selectionChoice.tooltip' | t"></app-help-tip>
+                </app-choice-setting>
+              }
+              @case ('fixation') {
+                <app-number-setting [label]="'editor.fixationValidate' | t" [unit]="'screen.unit.seconds' | t" [min]="0.1" step="0.1"
+                                    [(ngModel)]="screenToModify.values[4]"></app-number-setting>
+              }
+              @case ('behaviour') {
+                <app-choice-setting [label]="'editor.randomPosition' | t"
+                                    [(ngModel)]="screenToModify.values[7]"></app-choice-setting>
+                <app-choice-setting [label]="'editor.hideAfter' | t"
+                                    [(ngModel)]="screenToModify.values[8]"></app-choice-setting>
+              }
+              @case ('sound') {
+                <app-choice-setting [label]="'editor.playSound' | t"
+                                    [(ngModel)]="screenToModify.values[9]">
+                  <app-help-tip slot="label-addon" [topic]="'editor.fileStorage.topic' | t" [text]="'editor.fileStorage.tooltip' | t"></app-help-tip>
+                </app-choice-setting>
+                @if (screenToModify.values[9]) {
+                  <div class="sound-block">
+                    <div class="gp-btn-group">
+                      <app-file-picker [label]="'editor.choose.sound' | t" [accept]="mediaAcceptFor('sound')"
+                                       [fileName]="screenToModify.values[10]"
+                                       (fileSelected)="getStimuliSoundFile($event)"></app-file-picker>
+                      <button type="button" class="gp-btn gp-btn--danger-outline gp-btn--icon"
+                              [disabled]="!haveStimuliSoundFile"
+                              [attr.aria-label]="'editor.removeScreenSound' | t" [title]="'editor.remove.sound' | t"
+                              (click)="deleteSoundStimuli()">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <p class="gp-muted gp-text-sm mb-0">{{ 'media.formats' | t: {formats: mediaFormatsFor('sound')} }}</p>
+                    @if (isUnsupportedMedia(screenToModify.values[10], 'sound')) {
+                      <div class="gp-callout gp-callout--warning">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <div class="gp-callout__body">
+                          <p>{{ 'media.unsupported' | t: {name: screenToModify.values[10], formats: mediaFormatsFor('sound')} }}</p>
+                        </div>
+                      </div>
+                    }
+                    @if (haveStimuliSoundFile) {
+                      <audio controls [attr.src]="stimuliFile" [attr.aria-label]="'editor.preview.sound' | t: {name: screenToModify.values[10]}"></audio>
+                    }
                   </div>
-                </div>
+                }
               }
-              @if (haveStimuliSoundFile) {
-                <audio controls [attr.src]="stimuliFile" [attr.aria-label]="'editor.preview.sound' | t: {name: screenToModify.values[10]}"></audio>
-              }
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
       </section>
 
       <!-- Espace de travail : barre d'outils + grille -->
@@ -255,38 +278,30 @@
           <h2 class="gp-card__title" id="grid-title">
             {{ 'editor.grid' | t }} <span class="gp-muted gp-text-sm">({{ rows }} × {{ cols }})</span>
           </h2>
-          <button type="button" class="gp-btn gp-btn--sm"
-                  [class.gp-btn--secondary]="!visualizationMode"
-                  [class.gp-btn--primary]="visualizationMode"
-                  [attr.aria-pressed]="visualizationMode"
-                  (click)="toggleVisualizationMode()">
-            <i class="bi bi-eye" aria-hidden="true"></i>
-            {{ 'editor.visualize' | t }}
-          </button>
         </div>
 
         <div class="toolbar" role="toolbar" [attr.aria-label]="'editor.toolbar' | t" aria-controls="stimuli-grid">
           <button type="button" class="toolbar__button" [attr.aria-pressed]="duplicateMode"
-                  [disabled]="visualizationMode || multiSelectMode" (click)="toggleDuplicateMode()">
+                  [disabled]="multiSelectMode" (click)="toggleDuplicateMode()">
             <i class="bi bi-copy" aria-hidden="true"></i><span>{{ 'editor.tool.duplicate' | t }}</span>
           </button>
           <button type="button" class="toolbar__button" [attr.aria-pressed]="swapMode"
-                  [disabled]="visualizationMode || multiSelectMode" (click)="toggleSwapMode()">
+                  [disabled]="multiSelectMode" (click)="toggleSwapMode()">
             <i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>{{ 'editor.tool.swap' | t }}</span>
           </button>
           <button type="button" class="toolbar__button" [attr.aria-pressed]="multiSelectMode"
-                  [disabled]="visualizationMode" (click)="toggleMultiSelectMode()">
+                  (click)="toggleMultiSelectMode()">
             <i class="bi bi-ui-checks-grid" aria-hidden="true"></i><span>{{ 'editor.tool.multi' | t }}</span>
           </button>
           <button type="button" class="toolbar__button toolbar__button--danger"
                   [attr.aria-pressed]="multiSelectMode ? null : deleteMode"
-                  [disabled]="visualizationMode || (multiSelectMode && selectedCells.size === 0)"
+                  [disabled]="multiSelectMode && selectedCells.size === 0"
                   (click)="onDeleteClick()">
             <i class="bi bi-trash3" aria-hidden="true"></i>
             <span>{{ (multiSelectMode ? 'editor.tool.deleteSelection' : 'editor.tool.delete') | t }}</span>
           </button>
           <span class="toolbar__separator" aria-hidden="true"></span>
-          <button type="button" class="toolbar__button" [disabled]="visualizationMode || !canUndo" (click)="undo()">
+          <button type="button" class="toolbar__button" [disabled]="!canUndo" (click)="undo()">
             <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>{{ 'editor.tool.undo' | t }}</span>
           </button>
           <span class="toolbar__separator" aria-hidden="true"></span>
@@ -345,83 +360,58 @@
             @for (n of totalCells; track n; let i = $index) {
               @let cell = screenToModify.values[12][i];
               <div class="cell-slot"
-                   [class.is-hidden]="cell?.hidden"
+                   [class.is-hidden]="!isCellVisible(cell)"
                    [class.is-active]="activeCellIndex === i"
                    [class.is-source]="duplicateSourceIndex === i || swapSourceIndex === i"
                    [class.is-selected]="selectedCells.has(i)"
                    [class.is-target]="duplicateMode && duplicateSourceIndex !== null && duplicateSourceIndex !== i"
-                   [class.is-warning]="duplicateMode && duplicateSourceIndex !== null && duplicateSourceIndex !== i && !cell?.hidden && (cell?.imageName || cell?.soundName)">
-                @if (visualizationMode) {
-                  <div class="cell cell--readonly" [id]="'stimuli-cell-' + i">
-                    @if (!cell?.hidden) {
-                      <span class="cell__answer" [class.is-good]="cell?.goodAnswer === true">
-                        <i class="bi" [class.bi-check-lg]="cell?.goodAnswer === true" [class.bi-x-lg]="cell?.goodAnswer !== true" aria-hidden="true"></i>
-                        <span class="visually-hidden">{{ (cell?.goodAnswer === true ? 'editor.goodAnswer' : 'editor.wrongAnswer') | t }}</span>
-                      </span>
-                      @if (cellImageUrl(cell); as imageUrl) {
-                        <img class="cell__image" [src]="imageUrl" [alt]="cell.imageName">
-                      } @else if (cell?.imageName) {
-                        <span class="cell__name">{{ cell.imageName }}</span>
-                      } @else if (!cell?.soundName) {
-                        <span class="cell__number">{{ i + 1 }}</span>
-                      }
-                      @if (cell?.soundName) {
-                        <button type="button" class="cell__sound"
-                                [attr.aria-pressed]="playingSoundCell === i"
-                                [attr.aria-label]="'editor.listen' | t: {name: cell.soundName}"
-                                (click)="toggleCellSound(i, $event)">
-                          <i class="bi" [class.bi-volume-up-fill]="playingSoundCell !== i" [class.bi-pause-fill]="playingSoundCell === i" aria-hidden="true"></i>
-                        </button>
-                      }
+                   [class.is-warning]="duplicateMode && duplicateSourceIndex !== null && duplicateSourceIndex !== i && cellHasMedia(cell)">
+                <button type="button"
+                        class="cell"
+                        [id]="'stimuli-cell-' + i"
+                        [attr.tabindex]="focusedCellIndex === i ? 0 : -1"
+                        [attr.aria-label]="cellLabel(i)"
+                        [attr.aria-pressed]="multiSelectMode ? selectedCells.has(i) : null"
+                        (click)="openStimuliData(i)"
+                        (keydown)="onGridKeydown($event, i)"
+                        (focus)="focusedCellIndex = i">
+                  @if (isCellVisible(cell)) {
+                    <span class="cell__answer" [class.is-good]="cell?.goodAnswer === true" aria-hidden="true">
+                      <i class="bi" [class.bi-check-lg]="cell?.goodAnswer === true" [class.bi-x-lg]="cell?.goodAnswer !== true"></i>
+                    </span>
+                    @if (hasUnsupportedMedia(cell)) {
+                      <span class="cell__warning" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
                     }
-                  </div>
-                } @else {
-                  <button type="button"
-                          class="cell"
-                          [id]="'stimuli-cell-' + i"
-                          [attr.tabindex]="focusedCellIndex === i ? 0 : -1"
-                          [attr.aria-label]="cellLabel(i)"
-                          [attr.aria-pressed]="multiSelectMode ? selectedCells.has(i) : null"
-                          (click)="openStimuliData(i)"
-                          (keydown)="onGridKeydown($event, i)"
-                          (focus)="focusedCellIndex = i">
-                    @if (!cell?.hidden) {
-                      <span class="cell__answer" [class.is-good]="cell?.goodAnswer === true" aria-hidden="true">
-                        <i class="bi" [class.bi-check-lg]="cell?.goodAnswer === true" [class.bi-x-lg]="cell?.goodAnswer !== true"></i>
-                      </span>
-                      @if (hasUnsupportedMedia(cell)) {
-                        <span class="cell__warning" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
-                      }
-                      @if (!cell?.imageName && !cell?.soundName) {
-                        <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
-                      }
-                      @if (cellImageUrl(cell); as imageUrl) {
-                        <img class="cell__thumbnail" [src]="imageUrl" alt="" draggable="false">
-                      }
-                      @if (cell?.imageName) {
-                        <span class="cell__name" aria-hidden="true"><i class="bi bi-image"></i> {{ cell.imageName }}</span>
-                      }
-                      @if (cell?.soundName) {
-                        <span class="cell__name" aria-hidden="true"><i class="bi bi-music-note-beamed"></i> {{ cell.soundName }}</span>
-                      }
-                    } @else {
-                      <i class="bi bi-plus-lg cell__empty-icon" aria-hidden="true"></i>
+                    @if (!cell?.imageName && !cell?.soundName) {
+                      <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
                     }
-                  </button>
+                    @if (cellImageUrl(cell); as imageUrl) {
+                      <img class="cell__thumbnail" [src]="imageUrl" alt="" draggable="false">
+                    }
+                    @if (cell?.imageName) {
+                      <span class="cell__name" aria-hidden="true"><i class="bi bi-image"></i> {{ cell.imageName }}</span>
+                    }
+                    @if (cell?.soundName) {
+                      <span class="cell__name" aria-hidden="true"><i class="bi bi-music-note-beamed"></i> {{ cell.soundName }}</span>
+                    }
+                  } @else {
+                    <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
+                    <span class="cell__hidden-label" aria-hidden="true">{{ 'editor.cell.notDisplayed' | t }}</span>
+                  }
+                </button>
 
-                  @if (!cell?.hidden && !anyModeActive()) {
-                    @for (direction of ['top', 'bottom', 'left', 'right']; track direction) {
-                      @if (canAddAdjacent(i, $any(direction))) {
-                        <button type="button"
-                                class="cell-add"
-                                [class]="'cell-add cell-add--' + direction"
-                                tabindex="-1"
-                                [attr.aria-label]="addCellLabel(direction) | t: {n: i + 1}"
-                                [title]="addCellTitle(direction) | t"
-                                (click)="addAdjacent($event, i, $any(direction))">
-                          <i class="bi bi-plus" aria-hidden="true"></i>
-                        </button>
-                      }
+                @if (!anyModeActive()) {
+                  @for (direction of ['top', 'bottom', 'left', 'right']; track direction) {
+                    @if (canAddAdjacent(i, $any(direction))) {
+                      <button type="button"
+                              class="cell-add"
+                              [class]="'cell-add cell-add--' + direction"
+                              tabindex="-1"
+                              [attr.aria-label]="addCellLabel(direction) | t: {n: i + 1}"
+                              [title]="addCellTitle(direction) | t"
+                              (click)="addAdjacent($event, i, $any(direction))">
+                        <i class="bi bi-plus" aria-hidden="true"></i>
+                      </button>
                     }
                   }
                 }
@@ -430,7 +420,7 @@
           </div>
         </div>
 
-        @if (!visualizationMode && !anyModeActive()) {
+        @if (!anyModeActive()) {
           <p class="canvas-help gp-muted gp-text-sm">
             <i class="bi bi-keyboard" aria-hidden="true"></i>
             {{ 'editor.canvasHelp' | t }}
@@ -443,18 +433,6 @@
         @if (stimuliOffcanvasReady && activeCellIndex !== null) {
           <app-config-stimuli [data]="dataStimuli" (closed)="closeConfigStimuli()"
                               (mediaReleased)="queueMediaRelease($event)"></app-config-stimuli>
-          <div class="adjacent-tools">
-            <p class="adjacent-tools__label" id="adjacent-label">{{ 'editor.adjacent.label' | t }}</p>
-            <div class="adjacent-tools__buttons" role="group" aria-labelledby="adjacent-label">
-              @for (direction of adjacentDirections; track direction.value) {
-                <button type="button" class="gp-btn gp-btn--ghost gp-btn--sm"
-                        [disabled]="!canAddAdjacent(activeCellIndex, direction.value)"
-                        (click)="addAdjacentToActive($event, direction.value)">
-                  <i class="bi" [class]="direction.icon" aria-hidden="true"></i>{{ direction.label | t }}
-                </button>
-              }
-            </div>
-          </div>
         } @else {
           <div class="gp-empty inspector-empty">
             <i class="bi bi-hand-index" aria-hidden="true"></i>

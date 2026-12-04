@@ -18,6 +18,7 @@ import {
 } from '../../shared/screenModel';
 import {saveModel, saveModelDefault} from '../../shared/saveModel';
 import {IndexedDBService} from '../indexedDB/indexed-db.service';
+import {normalizeStimuliCell} from '../../shared/stimuli-cells';
 
 @Injectable({
   providedIn: 'root'
@@ -294,9 +295,9 @@ export class DownloadService {
       delete entry.soundFile;
       delete entry.imageId;
       delete entry.soundId;
-      // L'attribut `hidden` est interne à l'éditeur (cases masquées de la grille) :
-      // on ne l'exporte pas dans le .gpeval final, contrairement au .gpSave.
-      delete entry.hidden;
+      // `visible` est exporté dans les deux formats (lu par GazePlay-Learning) ; l'ancien
+      // `hidden` est retiré.
+      normalizeStimuliCell(entry);
     }
 
     let audioFile: File | Blob | null = this.isValidFile(stimuliValues[11]) ? stimuliValues[11] : null;
@@ -433,6 +434,7 @@ export class DownloadService {
 
       delete entry.imageFile;
       delete entry.soundFile;
+      normalizeStimuliCell(entry);
     }
 
     let globalAudioFile: File | Blob | null = this.isValidFile(values[11]) ? values[11] : null;

@@ -39,5 +39,25 @@ describe('LoadService', () => {
       expect(service.getSlot(1)?.nomEval).toBe('Slot1');
       expect(service.getSlot(2)?.nomEval).toBe('Slot2');
     });
+
+    it('sauvegarde antérieure à « visible » → cases mises au format actuel, stockage inchangé', () => {
+      const legacy = {
+        ...saveModelDefault,
+        listScreens: [{name: 'Grille', type: 'stimuli', values: [1, 3, false, 10, 1, 'Tout', 1, false, false, false, '', {}, {
+          0: {imageName: 'chat.png', soundName: '', goodAnswer: true, hidden: false},
+          1: {imageName: '', soundName: '', goodAnswer: true, hidden: false},
+          2: {imageName: '', soundName: '', goodAnswer: false, hidden: true},
+        }, '']}],
+      };
+      const raw = JSON.stringify(legacy);
+      localStorage.setItem(SAVE_SLOT_LIST[1], raw);
+
+      const cells = service.getSlot(1)!.listScreens[0].values[12];
+
+      expect(cells[0]).toStrictEqual({imageName: 'chat.png', soundName: '', goodAnswer: true, visible: true});
+      expect(cells[1]).toStrictEqual({imageName: '', soundName: '', goodAnswer: false, visible: false});
+      expect(cells[2]).toStrictEqual({imageName: '', soundName: '', goodAnswer: false, visible: false});
+      expect(localStorage.getItem(SAVE_SLOT_LIST[1])).toBe(raw);
+    });
   });
 });

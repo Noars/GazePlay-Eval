@@ -120,7 +120,7 @@ describe('media-formats', () => {
       expect(findUnsupportedMedia([
         instruction([false, 1, false, 'Image', 'a.svg', undefined, false, 1, '']),
         instruction([false, 1, true, 'Texte', 'un.texte', undefined, false, 1, '']),
-        stimuli({0: {imageName: 'a.svg', hidden: true}, 1: null}, 'c.ogg', false),
+        stimuli({0: {imageName: '', hidden: true}, 1: {imageName: '', visible: false}, 2: null}, 'c.ogg', false),
         {name: 'Pause', type: 'transition', values: []} as any,
       ])).toStrictEqual([]);
     });

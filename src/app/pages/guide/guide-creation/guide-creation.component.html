@@ -253,8 +253,12 @@
           <strong>Adjust the delay</strong> or <strong>Finish anyway</strong> (the end of the media will not be seen).</p>
 
         <h3 class="guide-subheading">Stimulus screen</h3>
-        <p>The editor has three areas: <strong>Screen settings</strong> on the left, the <strong>Grid</strong> in the
-          centre, and on the right the panel of the selected cell.</p>
+        <p>Above the editor, <strong>Screen N of Total</strong> gives the position of the screen in the assessment. The
+          editor has three areas: the <strong>Screen settings</strong> bar at the top, the <strong>Grid</strong> below it
+          and, on the right, the panel of the selected cell. Each button of the bar (<strong>Grid</strong>,
+          <strong>Next screen</strong>, <strong>Selection</strong>, <strong>Fixation</strong>, <strong>Behaviour</strong>,
+          <strong>Screen sound</strong>) shows its current value and opens its settings below it; click it again or
+          press <kbd>Esc</kbd> to close them.</p>
 
         <figure class="guide-figure">
           <img src="assets/guide/images/en/stimuli-editor.png" width="868" height="946" loading="lazy"
@@ -278,23 +282,26 @@
         <p><strong>Setting up a cell</strong>: click a cell (with the keyboard: arrows to move, <kbd>Enter</kbd> to
           open). In the <strong>Cell</strong> panel:</p>
         <ul class="guide-list">
+          <li><strong>Show the empty cell?</strong> (only for a cell without image or sound): <strong>No</strong> by
+            default. A hidden cell is hatched in the grid: it does not appear during the assessment, cannot be selected
+            and is neither a correct nor a wrong answer. Choose <strong>Yes</strong> to show it empty. Adding an image or a
+            sound shows the cell automatically.</li>
+        </ul>
+        <ul class="guide-list">
           <li><strong>Answer</strong>: <strong>Correct answer</strong> or <strong>Wrong answer</strong>.</li>
           <li><strong>Image</strong>: <strong>Choose an image</strong>, <strong>Crop</strong> (move the frame or its
             handles, or type the width and height in pixels, then confirm with <strong>Crop the image</strong>) and
             <strong>Remove the image</strong>.</li>
           <li><strong>Sound</strong>: <strong>Choose a sound</strong> (played when the participant looks at the cell)
             and <strong>Remove the sound</strong>.</li>
-          <li><strong>Clear the cell</strong> removes its image and sound and sets it back to “Wrong answer” (the cell
-            stays in the grid). <strong>Done</strong> closes the panel.</li>
+          <li><strong>Clear the cell</strong> removes its image and sound and sets it back to “Wrong answer”; a cell that
+            was shown stays shown. <strong>Done</strong> closes the panel.</li>
         </ul>
 
-        <p><strong>Adding cells</strong>, without changing the number of rows and columns:</p>
-        <ul class="guide-list">
-          <li>click an empty slot (dashed outline) of the grid;</li>
-          <li>or click a <strong>+</strong> button that appears when the mouse hovers over a cell, where a cell can be added;</li>
-          <li>or, with the keyboard, use the <strong>Add a cell next to this one</strong> buttons of the panel
-            (Above, Below, Left, Right).</li>
-        </ul>
+        <p><strong>Adding cells</strong>: increase the number of rows or columns in <strong>Grid</strong>, or click a
+          <strong>+</strong> button that appears when the mouse hovers over a cell at the edge of the grid (a row or a
+          column is added). New cells are hidden: open them and choose <strong>Yes</strong>, or add an image or a sound,
+          to show them.</p>
 
         <p><strong>The grid toolbar</strong>:</p>
         <ul class="guide-list">
@@ -302,15 +309,14 @@
             has content, you are asked whether to <strong>Replace</strong> it.</li>
           <li><strong>Swap</strong>: choose two cells to swap them, or a cell and an empty slot to move it.</li>
           <li><strong>Multiple selection</strong>: select several cells, then <strong>Delete selection</strong>.</li>
-          <li><strong>Delete</strong>: choose the cell to remove; it becomes an empty slot. At least one cell must remain.
+          <li><strong>Delete</strong>: choose the cell to remove; it becomes empty and hidden, and the grid keeps its size.
             If cells contain media, a confirmation is requested.</li>
           <li><strong>Undo</strong>: undoes the last action (up to the last 20 actions), as long as you stay in this screen.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Zoom out</strong> /
             <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Zoom in</strong>: shrink or enlarge the grid, handy for large grids.</li>
         </ul>
-        <p>While a tool is active, a message explains what to do; <strong>Exit mode</strong> stops it. The
-          <strong>Preview</strong> button, above the grid, shows the images inside the cells; the grid cannot be edited
-          in this mode, click <strong>Preview</strong> again to leave it.</p>
+        <p>While a tool is active, a message explains what to do; <strong>Exit mode</strong> stops it. A screen without
+          any shown cell is flagged in the screen preview and at step 5, without preventing the export.</p>
 
         <p>When all your screens are ready, click <strong>Next: export</strong>.</p>
       </div>
@@ -619,8 +625,12 @@
           <strong>Ajuster le délai</strong> ou <strong>Terminer quand même</strong> (la fin du média ne sera pas vue).</p>
 
         <h3 class="guide-subheading">Écran de stimuli</h3>
-        <p>L'éditeur comporte trois zones : les <strong>Réglages de l'écran</strong> à gauche, la <strong>Grille</strong>
-          au centre et, à droite, le panneau de la case sélectionnée.</p>
+        <p>Au-dessus de l'éditeur, <strong>Écran N sur Total</strong> indique la place de l'écran dans l'évaluation.
+          L'éditeur comporte trois zones : la barre <strong>Réglages de l'écran</strong> en haut, la <strong>Grille</strong>
+          en dessous et, à droite, le panneau de la case sélectionnée. Chaque bouton de la barre (<strong>Grille</strong>,
+          <strong>Passage</strong>, <strong>Sélection</strong>, <strong>Fixation</strong>, <strong>Comportement</strong>,
+          <strong>Son de l'écran</strong>) affiche sa valeur actuelle et ouvre ses réglages juste en dessous ; cliquez à
+          nouveau dessus ou appuyez sur <kbd>Échap</kbd> pour les refermer.</p>
 
         <figure class="guide-figure">
           <img src="assets/guide/images/fr/stimuli-editor.png" width="868" height="954" loading="lazy"
@@ -644,23 +654,26 @@
         <p><strong>Configurer une case</strong> : cliquez sur une case (au clavier : flèches pour se déplacer,
           <kbd>Entrée</kbd> pour l'ouvrir). Dans le panneau <strong>Case</strong> :</p>
         <ul class="guide-list">
+          <li><strong>Afficher la case vide ?</strong> (seulement pour une case sans image ni son) : <strong>Non</strong>
+            par défaut. Une case non affichée est hachurée dans la grille : elle n'apparaît pas pendant l'évaluation, ne
+            peut pas être sélectionnée et n'est ni bonne ni mauvaise réponse. Choisissez <strong>Oui</strong> pour
+            l'afficher vide. Ajouter une image ou un son affiche la case automatiquement.</li>
+        </ul>
+        <ul class="guide-list">
           <li><strong>Réponse</strong> : <strong>Bonne réponse</strong> ou <strong>Mauvaise réponse</strong>.</li>
           <li><strong>Image</strong> : <strong>Choisir une image</strong>, <strong>Recadrer</strong> (déplacez le cadre
             ou ses poignées, ou saisissez la largeur et la hauteur en pixels, puis validez avec <strong>Recadrer
             l'image</strong>) et <strong>Retirer l'image</strong>.</li>
           <li><strong>Son</strong> : <strong>Choisir un son</strong> (joué quand le participant regarde la case) et
             <strong>Retirer le son</strong>.</li>
-          <li><strong>Vider la case</strong> retire son image et son son, et la remet en « Mauvaise réponse » (la case
-            reste dans la grille). <strong>Terminer</strong> ferme le panneau.</li>
+          <li><strong>Vider la case</strong> retire son image et son son, et la remet en « Mauvaise réponse » ; une case
+            affichée le reste. <strong>Terminer</strong> ferme le panneau.</li>
         </ul>
 
-        <p><strong>Ajouter des cases</strong>, sans changer le nombre de lignes et de colonnes :</p>
-        <ul class="guide-list">
-          <li>cliquez sur un emplacement vide (contour en pointillés) de la grille ;</li>
-          <li>ou cliquez sur un bouton <strong>+</strong> qui apparaît au survol d'une case, là où une case peut être ajoutée ;</li>
-          <li>ou, au clavier, utilisez les boutons <strong>Ajouter une case à côté de celle-ci</strong> du panneau
-            (Au-dessus, En dessous, À gauche, À droite).</li>
-        </ul>
+        <p><strong>Ajouter des cases</strong> : augmentez le nombre de lignes ou de colonnes dans <strong>Grille</strong>,
+          ou cliquez sur un bouton <strong>+</strong> qui apparaît au survol d'une case au bord de la grille (une ligne ou
+          une colonne est ajoutée). Les nouvelles cases ne sont pas affichées : ouvrez-les et choisissez
+          <strong>Oui</strong>, ou ajoutez une image ou un son, pour les afficher.</p>
 
         <p><strong>La barre d'outils de la grille</strong> :</p>
         <ul class="guide-list">
@@ -668,15 +681,14 @@
             a déjà un contenu, il vous est demandé si vous voulez la <strong>Remplacer</strong>.</li>
           <li><strong>Échanger</strong> : choisissez deux cases pour les intervertir, ou une case et un emplacement vide pour la déplacer.</li>
           <li><strong>Sélection multiple</strong> : sélectionnez plusieurs cases, puis <strong>Supprimer la sélection</strong>.</li>
-          <li><strong>Supprimer</strong> : choisissez la case à retirer ; elle devient un emplacement vide. Il faut garder
-            au moins une case. Si des cases contiennent des médias, une confirmation est demandée.</li>
+          <li><strong>Supprimer</strong> : choisissez la case à retirer ; elle devient vide et non affichée, la grille
+            garde sa taille. Si des cases contiennent des médias, une confirmation est demandée.</li>
           <li><strong>Annuler</strong> : annule la dernière action (jusqu'aux 20 dernières), tant que vous restez dans cet écran.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Réduire l'aperçu</strong> /
             <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Agrandir l'aperçu</strong> : utiles pour les grandes grilles.</li>
         </ul>
-        <p>Quand un outil est actif, un message indique quoi faire ; <strong>Quitter le mode</strong> l'arrête. Le bouton
-          <strong>Visualiser</strong>, au-dessus de la grille, affiche les images dans les cases ; la grille n'est pas
-          modifiable dans ce mode, cliquez à nouveau sur <strong>Visualiser</strong> pour en sortir.</p>
+        <p>Quand un outil est actif, un message indique quoi faire ; <strong>Quitter le mode</strong> l'arrête. Un écran
+          sans aucune case affichée est signalé dans l'aperçu des écrans et à l'étape 5, sans empêcher l'export.</p>
 
         <p>Quand tous vos écrans sont prêts, cliquez sur <strong>Suivant : export</strong>.</p>
       </div>

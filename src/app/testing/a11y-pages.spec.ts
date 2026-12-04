@@ -148,6 +148,20 @@ describe('Accessibilité (contrôles automatisés)', () => {
     expect(fixture.nativeElement.querySelector('app-config-stimuli')).not.toBeNull();
   });
 
+  it('Éditeur de stimuli : chaque groupe de réglages ouvert et case non affichée ouverte : aucun problème détecté', async () => {
+    const fixture = await render(ModifyScreenComponent, c => c.screenToModify = structuredClone(screens[1]));
+    const editor = fixture.componentInstance;
+    editor.openStimuliData(2);
+    for (const group of editor.settingGroups) {
+      editor.toggleSetting(group.key);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expectAccessible(fixture);
+    }
+    expect(fixture.nativeElement.querySelector('.visibility-choice')).not.toBeNull();
+  });
+
   it('Interface en anglais : aucun problème détecté sur les pages ni sur l\'éditeur de stimuli', async () => {
     TestBed.inject(I18nService).setLanguage('en');
     for (const [label, component] of pages) {

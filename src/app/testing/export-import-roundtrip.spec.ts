@@ -131,10 +131,13 @@ describe('Aller-retour export / import', () => {
     const cells = imported.listScreens[3].values[12];
     const originalCells = original.listScreens[3].values[12];
     for (const key of Object.keys(originalCells)) {
-      for (const field of ['imageName', 'soundName', 'goodAnswer', 'hidden']) {
+      for (const field of ['imageName', 'soundName', 'goodAnswer']) {
         expect(cells[key][field], `case ${key}.${field}`).toStrictEqual(originalCells[key][field]);
       }
     }
+    // Ancien emplacement supprimé (`hidden`) → non affiché ; cases avec un média → affichées.
+    expect(Object.values(cells).map((cell: any) => cell.visible)).toStrictEqual([true, true, false, true]);
+    expect(Object.values(cells).some((cell: any) => 'hidden' in cell)).toBe(false);
 
     // Médias restaurés depuis l'archive, au contenu identique, sous les identifiants référencés.
     for (const [file, {blob, type}] of Object.entries(media)) {
@@ -165,6 +168,8 @@ describe('Aller-retour export / import', () => {
       expect('hidden' in cell).toBe(false);
       expect('imageId' in cell || 'soundId' in cell).toBe(false);
     }
+    // Clé `visible` lue par GazePlay-Learning : toujours présente, booléenne.
+    expect(Object.values(cells).map((cell: any) => cell.visible)).toStrictEqual([true, true, false, true]);
     for (const path of ['images/consigne.png', 'images/chat.png', 'images/chien.png', 'audio/miaou.mp3', 'audio/ecran.mp3']) {
       expect(zip.file(`${evalName}/${path}`), path).not.toBeNull();
     }
@@ -179,7 +184,43 @@ describe('Aller-retour export / import', () => {
 
     expect(save.dataAuto.listScreens.map(s => s.type)).toStrictEqual(['transition', 'instruction', 'instruction', 'stimuli']);
     expect(save.dataAuto.listScreens[3].values[12][0].imageName).toBe('chat.png');
+    expect(Object.values(save.dataAuto.listScreens[3].values[12]).map((cell: any) => cell.visible))
+      .toStrictEqual([true, true, false, true]);
     expect(await (await idb.getFile(id('chat.png'))).file.text()).toBe('png-chat');
+  });
+
+  it('case vide affichée : « visible » conservé par l\'export .zip et .gpSave puis le réimport', async () => {
+    const original = evaluation();
+    const grid = original.listScreens[3].values[12];
+    grid[2] = {imageName: '', imageId: '', soundName: '', soundId: '', goodAnswer: true, visible: true};
+
+    save.loadIntoWorkspace(structuredClone(original));
+    await download.generateEvalZip(save);
+    const data = JSON.parse((await readEntry(await JSZip.loadAsync(archive!), `${evalName}/evalData.json`))!);
+    expect(data[3]['Liste des stimuli'][2]).toStrictEqual({imageName: '', soundName: '', goodAnswer: true, visible: true});
+
+    expect(await download.generateSlotZip(structuredClone(original))).toBe(true);
+    await loadZip.loadZip(new File([archive!], archiveName));
+    expect(save.dataAuto.listScreens[3].values[12][2]).toMatchObject({visible: true, goodAnswer: true});
+  });
+
+  it('archive antérieure à « visible » : case vide non affichée, case avec média affichée', async () => {
+    save.loadIntoWorkspace(evaluation());
+    await download.generateEvalZip(save);
+    const zip = await JSZip.loadAsync(archive!);
+    const path = `${evalName}/evalData.json`;
+    const data = JSON.parse((await readEntry(zip, path))!);
+    const cells = data[3]['Liste des stimuli'];
+    for (const cell of Object.values(cells) as any[]) delete cell.visible;
+    cells[2].goodAnswer = true;
+    zip.file(path, JSON.stringify(data));
+    const legacy = await zip.generateAsync({type: 'blob'});
+
+    await loadZip.loadZip(new File([legacy], archiveName));
+
+    const imported = save.dataAuto.listScreens[3].values[12];
+    expect(Object.values(imported).map((cell: any) => cell.visible)).toStrictEqual([true, true, false, true]);
+    expect(imported[2].goodAnswer).toBe(false);
   });
 
   it('import d\'une évaluation homonyme aux médias différents : les médias existants restent intacts', async () => {

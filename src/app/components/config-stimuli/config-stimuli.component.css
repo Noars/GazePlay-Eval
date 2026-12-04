@@ -44,6 +44,15 @@
   border-top: 1px solid var(--gp-border);
 }
 
+/* Question « Afficher la case vide ? » (case sans image ni son). */
+.visibility-choice {
+  margin-bottom: var(--gp-space-2);
+  padding: var(--gp-space-3);
+  border: 1px solid var(--gp-primary-subtle-border);
+  border-radius: var(--gp-radius-md);
+  background: var(--gp-primary-subtle);
+}
+
 .answer-choice {
   display: flex;
   flex-direction: column;
