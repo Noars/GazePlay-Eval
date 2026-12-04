@@ -125,6 +125,15 @@ describe('media-formats', () => {
       ])).toStrictEqual([]);
     });
 
+    it('case non affichée avec un média incompatible → signalée (le média est exporté)', () => {
+      expect(findUnsupportedMedia([
+        stimuli({0: {imageName: 'a.svg', soundName: 'b.m4a', visible: false}}, '', false),
+      ])).toStrictEqual([
+        {screenIndex: 0, screenName: 'Grille', type: 'image', fileName: 'a.svg'},
+        {screenIndex: 0, screenName: 'Grille', type: 'sound', fileName: 'b.m4a'},
+      ]);
+    });
+
     it('sauvegarde partielle ou absente → aucune erreur', () => {
       expect(findUnsupportedMedia(undefined)).toStrictEqual([]);
       expect(findUnsupportedMedia([{name: 'x', type: 'stimuli'} as any])).toStrictEqual([]);

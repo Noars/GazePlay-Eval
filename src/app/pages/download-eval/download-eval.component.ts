@@ -13,7 +13,7 @@ import {I18nService} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {findUnsupportedMedia, UnsupportedMedia} from '../../core/media/media-formats';
 import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
-import {cellHasMedia, countVisibleCells} from '../../shared/stimuli-cells';
+import {cellHasMedia, countVisibleCells, isCellVisible} from '../../shared/stimuli-cells';
 
 /** Point de vigilance affiché avant l'export (non bloquant). */
 export interface ExportCheck {
@@ -176,7 +176,7 @@ export class DownloadEvalComponent implements OnInit {
         const cells = Object.values(values[12] ?? {}) as any[];
         if (countVisibleCells(values[12], values[0], values[1]) === 0) {
           checks.push({level: 'warning', message: this.i18n.t('download.check.noVisibleCell', {label})});
-        } else if (!cells.some(cellHasMedia)) {
+        } else if (!cells.some(cell => isCellVisible(cell) && cellHasMedia(cell))) {
           checks.push({level: 'warning', message: this.i18n.t('download.check.emptyCells', {label})});
         }
         if (values[9] && !values[10]) {

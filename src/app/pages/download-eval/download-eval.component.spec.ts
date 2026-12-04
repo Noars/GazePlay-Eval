@@ -225,7 +225,14 @@ describe('DownloadEvalComponent', () => {
     const checks = component.computeChecks([
       stimuliScreen({0: {imageName: '', soundName: '', visible: true}}),
     ]);
-    expect(checks.map(check => check.message)).toStrictEqual(['« Grille » : aucune case ne contient d\'image ou de son.']);
+    expect(checks.map(check => check.message)).toStrictEqual(['« Grille » : aucune case affichée ne contient d\'image ou de son.']);
+  });
+
+  it('computeChecks — médias seulement dans des cases masquées → avertissement « aucune image ni son »', () => {
+    const checks = component.computeChecks([
+      stimuliScreen({0: {imageName: 'chat.png', soundName: '', visible: false}, 1: {imageName: '', soundName: '', visible: true}}, {1: 2}),
+    ]);
+    expect(checks.map(check => check.message)).toStrictEqual(['« Grille » : aucune case affichée ne contient d\'image ou de son.']);
   });
 
   it('computeChecks — écrans complets → aucune remarque', () => {

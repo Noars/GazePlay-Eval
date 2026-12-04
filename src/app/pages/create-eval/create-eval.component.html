@@ -155,36 +155,55 @@
                 <p class="gp-callout__body mb-0">{{ 'createEval.preview.noVisibleCell' | t }}</p>
               </div>
             }
-            <div class="preview__stage">
+            <div class="preview__stage" #previewStage>
               @if (selectedScreen.type === stimuliScreenConstModel) {
+                <ul class="preview-settings" [attr.aria-label]="'editor.stimuli.settings' | t">
+                  @for (setting of previewSettings; track setting.label) {
+                    <li class="preview-settings__item">{{ setting.label }} <strong>{{ setting.value }}</strong></li>
+                  }
+                </ul>
                 <div class="stimuli-preview"
                      role="img"
+                     [class.is-compact]="compactPreview"
                      [attr.aria-label]="'createEval.preview.grid' | t: {rows: selectedScreen.values[0], cols: selectedScreen.values[1]}"
                      [style.gridTemplateColumns]="'repeat(' + selectedScreen.values[1] + ', ' + cellSize + 'px)'">
                   @for (n of getStimuliCells(); track $index; let i = $index) {
+                    @let cell = selectedScreen.values[12][i];
                     <div class="stimuli-preview__cell"
                          [style.width.px]="cellSize"
                          [style.height.px]="cellSize"
-                         [class.is-hidden]="!isCellVisible(selectedScreen.values[12][i])">
-                      @if (isCellVisible(selectedScreen.values[12][i])) {
-                        <span class="stimuli-preview__badge"
-                              [class.is-good]="selectedScreen.values[12][i].goodAnswer === true">
-                          <i class="bi" [class.bi-check-lg]="selectedScreen.values[12][i].goodAnswer === true" [class.bi-x-lg]="selectedScreen.values[12][i].goodAnswer !== true"></i>
+                         [class.is-hidden]="!isCellVisible(cell)">
+                      @if (isCellVisible(cell)) {
+                        <span class="stimuli-preview__badge" [class.is-good]="cell.goodAnswer === true">
+                          <i class="bi" [class.bi-check-lg]="cell.goodAnswer === true" [class.bi-x-lg]="cell.goodAnswer !== true"></i>
                         </span>
-                        @if (isUnsupportedCellImage(selectedScreen.values[12][i]) || isUnsupportedCellSound(selectedScreen.values[12][i])) {
-                          <span class="stimuli-preview__warning" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
-                        }
-                        @if (cellImageUrls[i]) {
-                          <img class="stimuli-preview__image" [src]="cellImageUrls[i]" alt="">
-                        } @else if (selectedScreen.values[12][i].imageName) {
-                          <span class="stimuli-preview__text">{{ selectedScreen.values[12][i].imageName }}</span>
-                        } @else if (!selectedScreen.values[12][i].soundName) {
-                          <span class="stimuli-preview__text">{{ i + 1 }}</span>
-                        }
                       }
+                      @if (isUnsupportedCellImage(cell) || isUnsupportedCellSound(cell)) {
+                        <span class="stimuli-preview__warning" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                      }
+                      @if (cellImageUrls[i]) {
+                        <img class="stimuli-preview__image" [src]="cellImageUrls[i]" alt="">
+                      } @else if (cell?.imageName) {
+                        <span class="stimuli-preview__text">{{ cell.imageName }}</span>
+                      }
+                      @if (cell?.soundName) {
+                        <span class="stimuli-preview__text"><i class="bi bi-music-note-beamed" aria-hidden="true"></i> {{ cell.soundName }}</span>
+                      }
+                      @if (!cellHasMedia(cell)) {
+                        <span class="stimuli-preview__text stimuli-preview__state">{{ (isCellVisible(cell) ? 'editor.cell.emptyVisible' : 'editor.cell.emptyHidden') | t }}</span>
+                      } @else if (!isCellVisible(cell)) {
+                        <span class="stimuli-preview__text stimuli-preview__state">{{ 'editor.cell.notDisplayed' | t }}</span>
+                      }
+                      <span class="stimuli-preview__number">{{ i + 1 }}</span>
                     </div>
                   }
                 </div>
+                @let summary = previewCellsSummary;
+                <ul class="grid-summary" [attr.aria-label]="'editor.summary.title' | t">
+                  <li class="grid-summary__item"><i class="bi bi-eye" aria-hidden="true"></i> {{ 'editor.summary.visible' | t: {count: summary.visible, good: summary.good} }}</li>
+                  <li class="grid-summary__item"><i class="bi bi-square" aria-hidden="true"></i> {{ 'editor.summary.visibleEmpty' | t: {count: summary.visibleEmpty} }}</li>
+                  <li class="grid-summary__item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'editor.summary.hidden' | t: {count: summary.hidden} }}</li>
+                </ul>
                 @if (hasSounds()) {
                   <div class="sound-list">
                     <p class="gp-text-sm gp-muted mb-1">{{ 'createEval.preview.sounds' | t }}</p>

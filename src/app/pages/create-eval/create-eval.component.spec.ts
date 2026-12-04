@@ -1,6 +1,6 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
-import {CreateEvalComponent} from './create-eval.component';
+import {CreateEvalComponent, PREVIEW_CELL_MAX, PREVIEW_CELL_MIN, previewCellSize} from './create-eval.component';
 import {SaveService} from '../../services/save/save.service';
 import {UpdateScreensService} from '../../services/updateScreens/update-screens.service';
 import {AutoSaveService} from '../../services/auto-save/auto-save.service';
@@ -352,6 +352,79 @@ describe('CreateEvalComponent', () => {
     expect(cells[1].textContent).toContain('2');
     expect(cells[2].querySelector('.stimuli-preview__badge')).toBeNull();
     expect(el.querySelector('#preview-no-visible-cell')).toBeNull();
+  });
+
+  it('aperçu — case masquée avec une image : hachurée, image montrée, sans pastille de réponse', () => {
+    const el = showScreen({
+      name: 'Case masquée', type: 'stimuli',
+      values: [1, 2, false, 10, 1, 'Tout', 1, false, false, false, '', undefined, {
+        0: {imageName: 'chat.png', imageId: 'TestEval/chat.png', soundName: '', soundId: '', goodAnswer: true, visible: true},
+        1: {imageName: 'chien.png', imageId: 'TestEval/chien.png', soundName: '', soundId: '', goodAnswer: true, visible: false},
+      }, ''],
+    });
+    const cells = el.querySelectorAll('.stimuli-preview__cell');
+
+    expect(cells[1].classList).toContain('is-hidden');
+    expect(cells[1].textContent).toContain('chien.png');
+    expect(cells[1].querySelector('.stimuli-preview__badge')).toBeNull();
+  });
+
+  it('aperçu — pastille du numéro sur chaque case, état des cases vides, comme dans l\'éditeur', () => {
+    const el = showScreen({
+      name: 'Grille', type: 'stimuli',
+      values: [1, 3, false, 10, 1, 'Tout', 1, false, false, false, '', undefined, {
+        0: {imageName: 'chat.png', imageId: 'TestEval/chat.png', soundName: 'miaou.mp3', soundId: '', goodAnswer: true, visible: true},
+        1: {imageName: '', imageId: '', soundName: '', soundId: '', goodAnswer: false, visible: true},
+        2: {imageName: '', imageId: '', soundName: '', soundId: '', goodAnswer: false, visible: false},
+      }, ''],
+    });
+    const cells = Array.from(el.querySelectorAll('.stimuli-preview__cell'));
+
+    expect(cells.map(cell => cell.querySelector('.stimuli-preview__number')?.textContent?.trim())).toStrictEqual(['1', '2', '3']);
+    expect(cells.map(cell => cell.querySelector('.stimuli-preview__state')?.textContent?.trim()))
+      .toStrictEqual([undefined, 'Case vide affichée', 'Case vide non affichée']);
+    expect(cells[0].textContent).toContain('miaou.mp3');
+  });
+
+  it('aperçu — réglages de l\'écran en lecture seule et résumé des cases', () => {
+    const el = showScreen({
+      name: 'Grille', type: 'stimuli',
+      values: [1, 2, false, 10, 1, 'Tout', 1, true, true, false, '', undefined, {
+        0: {imageName: 'chat.png', imageId: '', soundName: '', soundId: '', goodAnswer: true, visible: true},
+        1: {imageName: 'chien.png', imageId: '', soundName: '', soundId: '', goodAnswer: false, visible: false},
+      }, ''],
+    });
+
+    const settings = Array.from(el.querySelectorAll('.preview-settings li')).map(li => li.textContent?.replace(/\s+/g, ' ').trim());
+    expect(settings).toStrictEqual([
+      'Grille 1 × 2', 'Passage sans limite', 'Sélection 1 · Tout', 'Fixation 1 s',
+      'Comportement ordre aléatoire · cachés après sélection', 'Son de l\'écran aucun',
+    ]);
+    const summary = Array.from(el.querySelectorAll('.grid-summary li')).map(li => li.textContent?.trim());
+    expect(summary).toStrictEqual([
+      'Cases affichées : 1 (dont 1 bonne(s) réponse(s))', 'Cases vides affichées : 0', 'Cases non affichées : 1',
+    ]);
+  });
+
+  it('aperçu — taille des cases adaptée à la largeur, textes masqués sur les petites cases', () => {
+    const el = showScreen(unsupportedStimuliScreen());
+    component.previewWidth = 1000;
+    fixture.detectChanges();
+    expect(component.cellSize).toBe(PREVIEW_CELL_MAX);
+    expect(el.querySelector('.stimuli-preview')?.classList).not.toContain('is-compact');
+
+    component.previewWidth = 200;
+    fixture.detectChanges();
+    expect(component.cellSize).toBe(PREVIEW_CELL_MIN);
+    expect(el.querySelector('.stimuli-preview')?.classList).toContain('is-compact');
+  });
+
+  it('previewCellSize → ligne de cases ajustée à la largeur, entre le minimum et le maximum', () => {
+    expect(previewCellSize(0, 3)).toBe(PREVIEW_CELL_MIN);
+    expect(previewCellSize(1000, 2)).toBe(PREVIEW_CELL_MAX);
+    expect(previewCellSize(316, 3)).toBe(100); // (316 - 2 × 8) / 3
+    expect(previewCellSize(300, 10)).toBe(PREVIEW_CELL_MIN);
+    expect(previewCellSize(500, 'x')).toBe(PREVIEW_CELL_MAX);
   });
 
   it('aperçu — aucune case affichée → avertissement', () => {

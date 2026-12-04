@@ -159,7 +159,17 @@ describe('Accessibilité (contrôles automatisés)', () => {
       fixture.detectChanges();
       expectAccessible(fixture);
     }
-    expect(fixture.nativeElement.querySelector('.visibility-choice')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#cell-visible-no')).not.toBeNull();
+
+    // Lignes Image et Son du panneau de la case dépliées.
+    fixture.nativeElement.querySelector('#cell-image-toggle').click();
+    fixture.nativeElement.querySelector('#cell-sound-toggle').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#cell-image-panel input[type="file"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#cell-sound-panel input[type="file"]')).not.toBeNull();
+    expectAccessible(fixture);
   });
 
   it('Interface en anglais : aucun problème détecté sur les pages ni sur l\'éditeur de stimuli', async () => {

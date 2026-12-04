@@ -174,8 +174,8 @@
     <div class="stimuli-layout">
       <!-- Réglages de l'écran : un bouton par groupe, qui ouvre ses réglages sous la barre -->
       <section class="gp-card stimuli-layout__settings settings-bar" aria-labelledby="stimuli-settings-title">
+        <h2 class="settings-bar__title" id="stimuli-settings-title">{{ 'editor.stimuli.settings' | t }}</h2>
         <div class="settings-bar__chips">
-          <h2 class="settings-bar__title" id="stimuli-settings-title">{{ 'editor.stimuli.settings' | t }}</h2>
           @for (group of settingGroups; track group.key) {
             <button type="button" class="settings-chip"
                     [id]="'setting-chip-' + group.key"
@@ -193,7 +193,7 @@
         <!-- [0] lignes [1] colonnes [2] délai ? [3] durée [4] fixation [5] choix [6] nombre
              [7] aléatoire [8] cacher [9] son ? [10] nom du son [12] cases [13] id du son -->
         @if (openSetting) {
-          <div class="settings-bar__panel" role="region"
+          <div class="settings-bar__panel gp-settings-centered" role="region"
                [id]="'setting-panel-' + openSetting"
                [attr.aria-labelledby]="'setting-chip-' + openSetting"
                (keydown.escape)="closeSetting()">
@@ -379,24 +379,24 @@
                     <span class="cell__answer" [class.is-good]="cell?.goodAnswer === true" aria-hidden="true">
                       <i class="bi" [class.bi-check-lg]="cell?.goodAnswer === true" [class.bi-x-lg]="cell?.goodAnswer !== true"></i>
                     </span>
-                    @if (hasUnsupportedMedia(cell)) {
-                      <span class="cell__warning" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
-                    }
-                    @if (!cell?.imageName && !cell?.soundName) {
-                      <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
-                    }
-                    @if (cellImageUrl(cell); as imageUrl) {
-                      <img class="cell__thumbnail" [src]="imageUrl" alt="" draggable="false">
-                    }
-                    @if (cell?.imageName) {
-                      <span class="cell__name" aria-hidden="true"><i class="bi bi-image"></i> {{ cell.imageName }}</span>
-                    }
-                    @if (cell?.soundName) {
-                      <span class="cell__name" aria-hidden="true"><i class="bi bi-music-note-beamed"></i> {{ cell.soundName }}</span>
-                    }
-                  } @else {
-                    <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
-                    <span class="cell__hidden-label" aria-hidden="true">{{ 'editor.cell.notDisplayed' | t }}</span>
+                  }
+                  @if (hasUnsupportedMedia(cell)) {
+                    <span class="cell__warning" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                  }
+                  @if (cellImageUrl(cell); as imageUrl) {
+                    <img class="cell__thumbnail" [src]="imageUrl" alt="" draggable="false">
+                  }
+                  @if (cell?.imageName) {
+                    <span class="cell__name" aria-hidden="true"><i class="bi bi-image"></i> {{ cell.imageName }}</span>
+                  }
+                  @if (cell?.soundName) {
+                    <span class="cell__name" aria-hidden="true"><i class="bi bi-music-note-beamed"></i> {{ cell.soundName }}</span>
+                  }
+                  <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
+                  @if (!cellHasMedia(cell)) {
+                    <span class="cell__state-label" aria-hidden="true">{{ (isCellVisible(cell) ? 'editor.cell.emptyVisible' : 'editor.cell.emptyHidden') | t }}</span>
+                  } @else if (!isCellVisible(cell)) {
+                    <span class="cell__state-label" aria-hidden="true">{{ 'editor.cell.notDisplayed' | t }}</span>
                   }
                 </button>
 
@@ -420,12 +420,21 @@
           </div>
         </div>
 
-        @if (!anyModeActive()) {
-          <p class="canvas-help gp-muted gp-text-sm">
-            <i class="bi bi-keyboard" aria-hidden="true"></i>
-            {{ 'editor.canvasHelp' | t }}
-          </p>
-        }
+        @let summary = cellsSummary;
+        <ul class="grid-summary gp-text-sm" [attr.aria-label]="'editor.summary.title' | t">
+          <li class="grid-summary__item">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+            {{ 'editor.summary.visible' | t: {count: summary.visible, good: summary.good} }}
+          </li>
+          <li class="grid-summary__item">
+            <i class="bi bi-square" aria-hidden="true"></i>
+            {{ 'editor.summary.visibleEmpty' | t: {count: summary.visibleEmpty} }}
+          </li>
+          <li class="grid-summary__item">
+            <i class="bi bi-eye-slash" aria-hidden="true"></i>
+            {{ 'editor.summary.hidden' | t: {count: summary.hidden} }}
+          </li>
+        </ul>
       </section>
 
       <!-- Panneau de la case active -->
@@ -446,10 +455,4 @@
 
   <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
 
-  <nav class="gp-actions" [attr.aria-label]="'editor.finishNav' | t">
-    <button type="button" class="gp-btn gp-btn--primary" (click)="backToScreenList()">
-      <i class="bi bi-check2" aria-hidden="true"></i>
-      {{ 'editor.finish' | t }}
-    </button>
-  </nav>
 </div>

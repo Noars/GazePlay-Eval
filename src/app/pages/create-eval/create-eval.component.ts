@@ -1,4 +1,4 @@
-import {Component, ElementRef, inject, OnDestroy, OnInit, QueryList, ViewChildren} from '@angular/core';
+import {Component, ElementRef, inject, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
 import {CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
@@ -25,7 +25,8 @@ import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {findUnsupportedMedia, isSupportedMediaName} from '../../core/media/media-formats';
 import {INSTRUCTION_MEDIA_OPTIONS} from '../../components/global-instruction-screen/global-instruction-screen.component';
-import {countVisibleCells, isCellVisible} from '../../shared/stimuli-cells';
+import {cellHasMedia, countVisibleCells, isCellVisible, StimuliCellsSummary, summarizeStimuliCells} from '../../shared/stimuli-cells';
+import {STIMULI_SETTING_GROUPS, stimuliSettingSummary} from '../../shared/stimuli-settings-summary';
 
 type ScreenType = typeof transitionScreenConstModel | typeof instructionScreenConstModel | typeof stimuliScreenConstModel;
 
@@ -35,6 +36,25 @@ export const SCREEN_TYPES: {type: ScreenType, label: TranslationKey, icon: strin
   {type: stimuliScreenConstModel, label: 'screenType.stimuli', icon: 'bi-grid-3x3-gap', description: 'screenType.stimuli.desc'},
   {type: transitionScreenConstModel, label: 'screenType.transition', icon: 'bi-hourglass-split', description: 'screenType.transition.desc'},
 ];
+
+/** Taille (px) des cases de l'aperçu : adaptée à la largeur disponible, entre ces bornes. */
+export const PREVIEW_CELL_MIN = 64;
+export const PREVIEW_CELL_MAX = 112;
+/** En dessous, les textes des cases (noms, état) ne tiennent plus : seules les pastilles restent. */
+export const PREVIEW_CELL_COMPACT = 96;
+/** Écart entre les cases de l'aperçu (--gp-space-2). */
+const PREVIEW_CELL_GAP = 8;
+
+/**
+ * Taille des cases de l'aperçu pour qu'une ligne de `cols` cases tienne dans `width` px,
+ * bornée par PREVIEW_CELL_MIN et PREVIEW_CELL_MAX (largeur inconnue : le minimum).
+ */
+export function previewCellSize(width: number, cols: unknown): number {
+  const columns = Math.max(1, Math.floor(Number(cols)) || 1);
+  if (!(width > 0)) return PREVIEW_CELL_MIN;
+  const fit = Math.floor((width - PREVIEW_CELL_GAP * (columns - 1)) / columns);
+  return Math.min(PREVIEW_CELL_MAX, Math.max(PREVIEW_CELL_MIN, fit));
+}
 
 /**
  * Étape 4 : liste des écrans de l'évaluation et aperçu de l'écran sélectionné.
@@ -56,8 +76,24 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
   private readonly confirmService = inject(ConfirmService);
   private readonly flashService = inject(FlashService);
   private readonly i18n = inject(I18nService);
+  private readonly zone = inject(NgZone);
 
   @ViewChildren('listScreenInputText') inputs!: QueryList<ElementRef<HTMLInputElement>>;
+
+  /** Largeur disponible (px) dans la zone d'aperçu, suivie pour adapter la taille des cases. */
+  previewWidth = 0;
+  private previewObserver: ResizeObserver | null = null;
+
+  @ViewChild('previewStage') set previewStage(ref: ElementRef<HTMLElement> | undefined) {
+    this.previewObserver?.disconnect();
+    this.previewObserver = null;
+    if (!ref || typeof ResizeObserver === 'undefined') return;
+    this.previewObserver = new ResizeObserver(entries => {
+      const width = Math.floor(entries[0]?.contentRect.width ?? 0);
+      if (width !== this.previewWidth) this.zone.run(() => this.previewWidth = width);
+    });
+    this.previewObserver.observe(ref.nativeElement);
+  }
 
   readonly screenTypes = SCREEN_TYPES;
 
@@ -70,14 +106,13 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
   renamingIndex = -1;
   /** Conservé pour compatibilité : vrai quand aucun renommage n'est en cours. */
   editNameScreenDisable: boolean = true;
-  cellSize: number = 64;
   /** Message lu par les lecteurs d'écran après une action sur la liste. */
   announcement = '';
 
   /** Miniatures (data URLs réduites) des images de stimuli de l'écran prévisualisé. */
   cellImageUrls: { [key: number]: string } = {};
-  /** Taille max (px) des miniatures générées pour la prévisualisation, pour limiter l'impact perf. */
-  private readonly thumbnailMaxSize = 96;
+  /** Taille max (px) des miniatures générées pour la prévisualisation (2× la plus grande case, pour rester net). */
+  private readonly thumbnailMaxSize = PREVIEW_CELL_MAX * 2;
 
   /** Index de la case dont le son est en cours de lecture, ou null si aucun. */
   playingSoundCell: number | null = null;
@@ -104,6 +139,7 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.previewObserver?.disconnect();
     this.cellImageUrls = {};
     this.stopSound();
     this.clearInstructionPreview();
@@ -358,6 +394,32 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
   }
 
   protected readonly isCellVisible = isCellVisible;
+  protected readonly cellHasMedia = cellHasMedia;
+
+  /** Taille des cases de l'aperçu de l'écran de stimuli sélectionné. */
+  get cellSize(): number {
+    return previewCellSize(this.previewWidth, this.selectedScreen?.values[1]);
+  }
+
+  /** Cases trop petites pour leurs textes : seules les pastilles et les images restent. */
+  get compactPreview(): boolean {
+    return this.cellSize < PREVIEW_CELL_COMPACT;
+  }
+
+  /** Réglages de l'écran de stimuli sélectionné, comme sur les boutons de l'éditeur. */
+  get previewSettings(): {label: string, value: string}[] {
+    const values = this.selectedScreen?.values;
+    return STIMULI_SETTING_GROUPS.map(group => ({
+      label: this.i18n.t(group.label),
+      value: stimuliSettingSummary(values, group.key, this.i18n),
+    }));
+  }
+
+  /** Résumé des cases de l'écran de stimuli sélectionné, comme sous la grille de l'éditeur. */
+  get previewCellsSummary(): StimuliCellsSummary {
+    const values = this.selectedScreen?.values ?? [];
+    return summarizeStimuliCells(values[12], values[0], values[1]);
+  }
 
   /** Écran de stimuli dont aucune case n'est affichée : le participant ne verrait rien. */
   hasNoVisibleCell(screen: screenTypeModel | null): boolean {
@@ -450,7 +512,7 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
     const total = Number(screen.values[0]) * Number(screen.values[1]);
     for (let i = 0; i < total; i++) {
       const cell = listScreen[i];
-      if (!isCellVisible(cell)) continue;
+      if (!cell) continue;
 
       let file: Blob | undefined = cell.imageFile instanceof Blob ? cell.imageFile : undefined;
       if (!file && (cell.imageId || cell.imageName)) {

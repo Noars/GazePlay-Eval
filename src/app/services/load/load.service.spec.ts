@@ -55,7 +55,8 @@ describe('LoadService', () => {
       const cells = service.getSlot(1)!.listScreens[0].values[12];
 
       expect(cells[0]).toStrictEqual({imageName: 'chat.png', soundName: '', goodAnswer: true, visible: true});
-      expect(cells[1]).toStrictEqual({imageName: '', soundName: '', goodAnswer: false, visible: false});
+      // Réponse conservée (exportée « mauvaise » dans le .zip tant que la case est masquée).
+      expect(cells[1]).toStrictEqual({imageName: '', soundName: '', goodAnswer: true, visible: false});
       expect(cells[2]).toStrictEqual({imageName: '', soundName: '', goodAnswer: false, visible: false});
       expect(localStorage.getItem(SAVE_SLOT_LIST[1])).toBe(raw);
     });

@@ -382,6 +382,32 @@
   }
 }
 
+// Réglages centrés, libellé et valeur côte à côte (panneau des réglages de l'éditeur de stimuli).
+.gp-settings-centered {
+  .gp-setting {
+    grid-template-columns: minmax(0, max-content) auto;
+    justify-content: center;
+    column-gap: var(--gp-space-4);
+  }
+
+  .gp-setting__control {
+    justify-content: flex-start;
+  }
+
+  @media (max-width: 639.98px) {
+    .gp-setting {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      text-align: center;
+    }
+
+    .gp-setting__label-row,
+    .gp-setting__control {
+      justify-content: center;
+    }
+  }
+}
+
 // Les corps de cartes servent de conteneurs de requêtes pour les réglages ci-dessus.
 .gp-card__body {
   container: gp-panel / inline-size;

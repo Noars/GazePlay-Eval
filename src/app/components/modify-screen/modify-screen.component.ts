@@ -39,7 +39,17 @@ import {FilePickerComponent} from '../../shared/ui/file-picker/file-picker.compo
 import {INSTRUCTION_MEDIA_OPTIONS} from '../global-instruction-screen/global-instruction-screen.component';
 import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
-import {cellHasMedia, countVisibleCells, isCellVisible, newStimuliCell, normalizeStimuliCells} from '../../shared/stimuli-cells';
+import {
+  cellHasContent,
+  cellHasMedia,
+  countVisibleCells,
+  isCellVisible,
+  newStimuliCell,
+  normalizeStimuliCells,
+  StimuliCellsSummary,
+  summarizeStimuliCells,
+} from '../../shared/stimuli-cells';
+import {STIMULI_SETTING_GROUPS, StimuliSettingGroup, stimuliSettingSummary} from '../../shared/stimuli-settings-summary';
 
 /**
  * Opération sur un média, enregistrée pour pouvoir être annulée.
@@ -63,8 +73,6 @@ interface GridSnapshot {
 
 type ScreenKind = typeof transitionScreenConstModel | typeof instructionScreenConstModel | typeof stimuliScreenConstModel;
 
-/** Groupe de réglages d'un écran de stimuli, ouvert depuis la barre « Réglages de l'écran ». */
-export type StimuliSettingGroup = 'grid' | 'next' | 'selection' | 'fixation' | 'behaviour' | 'sound';
 
 /** Nombre de cases d'une grille, ou `null` si les dimensions ne sont pas des entiers ≥ 1. */
 function gridCellCount(rows: unknown, cols: unknown): number | null {
@@ -161,21 +169,18 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
   pendingDuplicateTarget: number | null = null;
   swapMode: boolean = false;
   swapSourceIndex: number | null = null;
-  cellSize: number = 88;
+  /**
+   * Taille des cases (px). Par défaut assez grande pour lire tout le contenu d'une case
+   * (miniature, noms de l'image et du son, état, pastilles) ; 64 sur petit écran.
+   */
+  cellSize: number = 160;
   private readonly minCellSize = 48;
-  private readonly maxCellSize = 168;
+  private readonly maxCellSize = 208;
   gridMaxHeight: number = 0;
   multiSelectMode: boolean = false;
   /** Groupe de réglages ouvert sous la barre des réglages, ou null. */
   openSetting: StimuliSettingGroup | null = null;
-  readonly settingGroups: {key: StimuliSettingGroup, label: TranslationKey}[] = [
-    {key: 'grid', label: 'editor.chip.grid'},
-    {key: 'next', label: 'editor.chip.next'},
-    {key: 'selection', label: 'editor.chip.selection'},
-    {key: 'fixation', label: 'editor.chip.fixation'},
-    {key: 'behaviour', label: 'editor.chip.behaviour'},
-    {key: 'sound', label: 'editor.chip.sound'},
-  ];
+  readonly settingGroups = STIMULI_SETTING_GROUPS;
   protected readonly isCellVisible = isCellVisible;
   protected readonly cellHasMedia = cellHasMedia;
   /** URL d'affichage de chaque image (une par fichier, révoquées à la sortie de l'éditeur). */
@@ -598,26 +603,12 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
 
   /** Valeur actuelle d'un groupe de réglages, affichée sur son bouton. */
   settingSummary(group: StimuliSettingGroup): string {
-    const v = this.screenToModify.values;
-    const t = (key: TranslationKey, params?: Record<string, string | number>) => this.i18n.t(key, params);
-    const seconds = (value: unknown) => t('editor.summary.seconds', {n: String(value ?? '').replace('.', this.i18n.language() === 'fr' ? ',' : '.')});
-    switch (group) {
-      case 'grid':
-        return t('editor.summary.grid', {rows: v[0] ?? '', cols: v[1] ?? ''});
-      case 'next':
-        return v[2] ? seconds(v[3]) : t('editor.summary.noLimit');
-      case 'selection':
-        return t('editor.summary.selection', {
-          count: v[6] ?? '',
-          choice: t(v[5] === 'BonneReponse' ? 'editor.selectionChoice.good' : 'editor.selectionChoice.all'),
-        });
-      case 'fixation':
-        return seconds(v[4]);
-      case 'behaviour':
-        return t(v[7] ? 'editor.summary.random' : 'editor.summary.fixedOrder');
-      case 'sound':
-        return v[9] && v[10] ? v[10] : t('editor.summary.none');
-    }
+    return stimuliSettingSummary(this.screenToModify.values, group, this.i18n);
+  }
+
+  /** Résumé affiché sous la grille : cases affichées (dont bonnes réponses), vides affichées, non affichées. */
+  get cellsSummary(): StimuliCellsSummary {
+    return summarizeStimuliCells(this.screenToModify.values[12], this.rows, this.cols);
   }
 
   /** Nombre maximal de cases à sélectionner : les cases affichées (au moins 1). */
@@ -651,7 +642,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     const listScreen = this.screenToModify.values[12] ?? {};
     const total = gridCellCount(rows, cols);
     const removed = total === null ? [] : Object.keys(listScreen).map(Number)
-      .filter(index => index >= total && isCellVisible(listScreen[index]));
+      .filter(index => index >= total && cellHasContent(listScreen[index]));
 
     if (removed.length > 0) {
       this.saveSnapshot(); // dimensions et cases d'avant la réduction
@@ -699,7 +690,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.focusedCellIndex = cellNumber;
     const listScreenAll = this.screenToModify.values[12];
     if (this.multiSelectMode) {
-      if (!isCellVisible(listScreenAll[cellNumber])) return;
+      if (!cellHasContent(listScreenAll[cellNumber])) return;
       if (this.selectedCells.has(cellNumber)) {
         this.selectedCells.delete(cellNumber);
       } else {
@@ -710,7 +701,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     }
     if (this.swapMode) {
       if (this.swapSourceIndex === null) {
-        if (!isCellVisible(listScreenAll[cellNumber])) return;
+        if (!cellHasContent(listScreenAll[cellNumber])) return;
         this.swapSourceIndex = cellNumber;
         this.announce(this.i18n.t('editor.announce.swapSource', {n: cellNumber + 1}));
         return;
@@ -729,7 +720,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     if (this.duplicateMode) {
       if (this.pendingDuplicateTarget !== null) return;
       if (this.duplicateSourceIndex === null) {
-        if (!isCellVisible(listScreenAll[cellNumber])) return;
+        if (!cellHasContent(listScreenAll[cellNumber])) return;
         this.duplicateSourceIndex = cellNumber;
         // S'il n'y a qu'une seule case, on ajoute une colonne pour avoir une destination
         if (Number(this.screenToModify.values[0]) * Number(this.screenToModify.values[1]) === 1) {
@@ -754,7 +745,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.deleteMode) {
-      if (!isCellVisible(listScreenAll[cellNumber])) return;
+      if (!cellHasContent(listScreenAll[cellNumber])) return;
       this.requestDelete([cellNumber]);
       return;
     }
@@ -812,13 +803,15 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     const col = (index % this.cols) + 1;
     const t = (key: TranslationKey, params?: Record<string, string | number>) => this.i18n.t(key, params);
     const position = t('editor.cell.position', {n: index + 1, row, col});
-    if (!isCellVisible(cell)) {
+    if (!cellHasContent(cell)) {
       return t('editor.cell.hidden', {position});
     }
     const parts: string[] = [];
     parts.push(cell.imageName ? t('editor.cell.image', {name: cell.imageName}) : t('editor.cell.noImage'));
     if (cell.soundName) parts.push(t('editor.cell.sound', {name: cell.soundName}));
-    parts.push(t(cell.goodAnswer === true ? 'editor.cell.good' : 'editor.cell.wrong'));
+    parts.push(isCellVisible(cell)
+      ? t(cell.goodAnswer === true ? 'editor.cell.good' : 'editor.cell.wrong')
+      : t('editor.cell.notDisplayedState'));
     if (this.hasUnsupportedMedia(cell)) parts.push(t('editor.cell.unsupported'));
     const states: string[] = [];
     if (this.duplicateSourceIndex === index) states.push(t('editor.cell.toDuplicate'));
@@ -1043,7 +1036,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
    */
   private requestDelete(indices: number[]) {
     const listScreen = this.screenToModify.values[12];
-    const toDelete = indices.filter(i => isCellVisible(listScreen[i]));
+    const toDelete = indices.filter(i => cellHasContent(listScreen[i]));
     if (toDelete.length === 0) {
       this.deleteMode = false;
       return;
@@ -1085,7 +1078,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
   private clearCellWithIDB(cellNumber: number) {
     const listScreen = this.screenToModify.values[12];
     const cell = listScreen[cellNumber];
-    if (!isCellVisible(cell)) return;
+    if (!cellHasContent(cell)) return;
 
     listScreen[cellNumber] = this.emptyCell();
     this.queueCellMediaRelease(cell);

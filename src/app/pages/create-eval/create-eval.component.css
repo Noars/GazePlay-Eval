@@ -226,39 +226,81 @@
   justify-content: center;
 }
 
+/* Réglages de l'écran de stimuli, en lecture seule (mêmes valeurs que dans l'éditeur). */
+.preview-settings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gp-space-1) var(--gp-space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--gp-text-muted);
+  font-size: var(--gp-text-sm);
+  list-style: none;
+  text-align: center;
+}
+.preview-settings strong {
+  color: var(--gp-text);
+}
+
 .stimuli-preview {
   display: inline-grid;
   gap: var(--gp-space-2);
   max-width: 100%;
 }
+/* Cases présentées comme dans l'éditeur : bandes du haut et du bas réservées aux pastilles. */
 .stimuli-preview__cell {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+  padding: 1.4rem var(--gp-space-1);
   overflow: hidden;
   border: 1px solid var(--gp-cell-border);
   border-radius: var(--gp-radius-md);
   background: var(--gp-cell);
+  box-sizing: border-box;
 }
-/* Case non affichée au participant : hachurée, comme dans l'éditeur. */
+/* Case non affichée au participant : hachures en fond, textes sur un fond uni. */
 .stimuli-preview__cell.is-hidden {
   border-style: dashed;
   border-color: var(--gp-border-strong);
   background: repeating-linear-gradient(45deg, var(--gp-surface-2) 0 6px, var(--gp-surface-3) 6px 12px);
 }
+.stimuli-preview__cell.is-hidden .stimuli-preview__text {
+  border-radius: var(--gp-radius-sm);
+  background: var(--gp-surface);
+}
 .stimuli-preview__image {
+  flex: 1 1 0;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  min-height: 0;
+  object-fit: contain;
 }
 .stimuli-preview__text {
+  flex: 0 0 auto;
+  max-width: 100%;
   padding: 0 var(--gp-space-1);
   overflow: hidden;
-  color: var(--gp-text-muted);
+  color: var(--gp-text);
   font-size: var(--gp-text-xs);
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.stimuli-preview__state {
+  color: var(--gp-text-muted);
+  text-align: center;
+  white-space: normal;
+}
+/* Petites cases : seules les images et les pastilles restent, sans bandes réservées. */
+.stimuli-preview.is-compact .stimuli-preview__cell {
+  padding: var(--gp-space-1);
+}
+.stimuli-preview.is-compact .stimuli-preview__text {
+  display: none;
 }
 .stimuli-preview__badge {
   position: absolute;
@@ -288,6 +330,42 @@
   background: var(--gp-warning-subtle);
   color: var(--gp-warning);
   font-size: 0.65rem;
+}
+/* Numéro de la case, en bas à droite comme dans l'éditeur. */
+.stimuli-preview__number {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--gp-border-strong);
+  border-radius: 999px;
+  background: var(--gp-surface);
+  color: var(--gp-text);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Résumé de la grille, comme sous la grille de l'éditeur. */
+.grid-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gp-space-1) var(--gp-space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--gp-text-muted);
+  font-size: var(--gp-text-sm);
+  list-style: none;
+}
+.grid-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gp-space-2);
 }
 .sound-list__warning {
   color: var(--gp-warning);

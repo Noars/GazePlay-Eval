@@ -220,7 +220,27 @@ describe('Aller-retour export / import', () => {
 
     const imported = save.dataAuto.listScreens[3].values[12];
     expect(Object.values(imported).map((cell: any) => cell.visible)).toStrictEqual([true, true, false, true]);
-    expect(imported[2].goodAnswer).toBe(false);
+    // Réponse conservée dans les données (exportée « mauvaise » dans le .zip tant que la case est masquée).
+    expect(imported[2].goodAnswer).toBe(true);
+  });
+
+  it('case masquée avec média : .zip → médias exportés, visible false, mauvaise réponse ; .gpSave → réponse conservée', async () => {
+    const original = evaluation();
+    const grid = original.listScreens[3].values[12];
+    grid[1] = {imageName: 'chien.png', imageId: id('chien.png'), soundName: '', soundId: '', goodAnswer: true, visible: false};
+
+    save.loadIntoWorkspace(structuredClone(original));
+    await download.generateEvalZip(save);
+    const zip = await JSZip.loadAsync(archive!);
+    const data = JSON.parse((await readEntry(zip, `${evalName}/evalData.json`))!);
+    expect(data[3]['Liste des stimuli'][1]).toStrictEqual({imageName: 'chien.png', soundName: '', goodAnswer: false, visible: false});
+    expect(zip.file(`${evalName}/images/chien.png`)).not.toBeNull();
+
+    expect(await download.generateSlotZip(structuredClone(original))).toBe(true);
+    await removeTestMedia();
+    await loadZip.loadZip(new File([archive!], archiveName));
+    expect(save.dataAuto.listScreens[3].values[12][1]).toMatchObject({imageName: 'chien.png', visible: false, goodAnswer: true});
+    expect(await (await idb.getFile(id('chien.png'))).file.text()).toBe('png-chien');
   });
 
   it('import d\'une évaluation homonyme aux médias différents : les médias existants restent intacts', async () => {

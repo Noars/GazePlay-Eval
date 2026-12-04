@@ -1,10 +1,9 @@
 import {Component, EventEmitter, inject, Input, OnChanges, OnDestroy, Output} from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
 import {firstValueFrom} from 'rxjs';
-import {FormsModule} from '@angular/forms';
 import {stimuliScreenValues} from '../../shared/screenModel';
 import {cellHasMedia, isCellVisible} from '../../shared/stimuli-cells';
-import {ChoiceSettingComponent} from '../../shared/ui/choice-setting/choice-setting.component';
+import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
 import {CropImageComponent} from '../crop-image/crop-image.component';
 import {AutoSaveService} from '../../services/auto-save/auto-save.service';
 import {FlashService} from '../../services/flash-message/flash.service';
@@ -16,12 +15,13 @@ import {I18nService} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 
 /**
- * Panneau de configuration d'une case de la grille de stimuli : affichage de la case vide,
+ * Panneau de configuration d'une case de la grille de stimuli : affichage de la case,
  * réponse attendue, image (avec recadrage) et son.
  *
- * Une case sans image ni son demande si elle doit être affichée (non par défaut) ; ajouter
- * un média l'affiche, et elle le reste si le média est retiré. Une case non affichée n'a pas
- * de réponse (toujours « mauvaise » dans les données).
+ * « Afficher la case » vaut pour toute case, avec ou sans média (règles dans
+ * `shared/stimuli-cells.ts`) : une case vide qui reçoit son premier média devient affichée ;
+ * ensuite, ajouter ou retirer un média ne change plus son affichage. La réponse d'une case
+ * non affichée n'est pas proposée mais reste enregistrée (exportée « mauvaise » dans le .zip).
  *
  * Les médias sont enregistrés dans IndexedDB dès leur sélection ; le remplacement ou la
  * suppression libère l'ancien média (supprimé seulement s'il n'est plus utilisé ailleurs).
@@ -30,7 +30,7 @@ import {TranslatePipe} from '../../core/i18n/translate.pipe';
  */
 @Component({
   selector: 'app-config-stimuli',
-  imports: [FilePickerComponent, ChoiceSettingComponent, FormsModule, TranslatePipe],
+  imports: [FilePickerComponent, TranslatePipe],
   templateUrl: './config-stimuli.component.html',
   standalone: true,
   styleUrl: './config-stimuli.component.css'
@@ -42,6 +42,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
   private readonly saveAutoService = inject(AutoSaveService);
   private readonly flashService = inject(FlashService);
   private readonly i18n = inject(I18nService);
+  private readonly confirm = inject(ConfirmService);
 
   @Input() data!: {
     cell: number,
@@ -50,7 +51,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     cols?: number,
   };
 
-  /** Demande de fermeture du panneau (bouton « Terminer »). */
+  /** Demande de fermeture du panneau (croix de l'en-tête). */
   @Output() closed = new EventEmitter<void>();
 
   /**
@@ -61,6 +62,10 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
 
   previewImage: string = '';
   previewSound: string = '';
+  /** Lignes Image et Son dépliées (refermées quand une autre case est ouverte). */
+  imageOpen = false;
+  soundOpen = false;
+  private shownCell: number | null = null;
   /** Opération en cours sur un média (désactive les boutons concernés). */
   busy: 'image' | 'sound' | 'crop' | null = null;
   /** Vrai si le média référencé est introuvable dans le stockage du navigateur. */
@@ -86,7 +91,18 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
   }
 
   async ngOnChanges() {
+    if (this.data?.cell !== this.shownCell) {
+      this.shownCell = this.data?.cell ?? null;
+      this.imageOpen = false;
+      this.soundOpen = false;
+    }
     await this.checkCell();
+  }
+
+  /** Échap dans une ligne dépliée : la referme et rend le focus à son bouton. */
+  closeMedia(kind: 'image' | 'sound'): void {
+    if (kind === 'image') this.imageOpen = false; else this.soundOpen = false;
+    setTimeout(() => document.getElementById(`cell-${kind}-toggle`)?.focus());
   }
 
   ngOnDestroy(): void {
@@ -126,20 +142,14 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     this.cell.goodAnswer = value;
   }
 
-  /** Vrai si la case a une image ou un son (elle est alors toujours affichée). */
-  get hasMedia(): boolean {
-    return cellHasMedia(this.cell);
-  }
-
   /** Vrai si la case est affichée au participant. */
   get visible(): boolean {
     return isCellVisible(this.cell);
   }
 
-  /** Affiche ou non la case vide ; une case non affichée redevient « mauvaise réponse ». */
+  /** Affiche ou non la case ; sa réponse est conservée. */
   setVisible(value: boolean): void {
     this.cell.visible = value;
-    if (!value) this.cell.goodAnswer = false;
   }
 
   async deleteImage(): Promise<void> {
@@ -164,6 +174,17 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     await this.releaseSafely(ref, 'sound');
     await this.checkCell();
     this.saveAutoService.autoSave('stimuli');
+  }
+
+  /** « Vider la case » : demande toujours une confirmation avant de vider la case. */
+  async requestClear(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('cell.clear.title', {n: this.data.cell + 1}),
+      message: this.i18n.t('cell.clear.message'),
+      confirmLabel: this.i18n.t('cell.clear'),
+      tone: 'danger',
+    });
+    if (confirmed) await this.deleteCell();
   }
 
   /** Retire l'image et le son de la case (la case reste en place et garde son affichage). */
@@ -193,7 +214,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     this.saveAutoService.autoSave('stimuli');
   }
 
-  /** Termine la configuration de la case. */
+  /** Ferme le panneau de la case (croix). */
   finish(): void {
     this.saveProgress();
     this.closed.emit();
@@ -261,6 +282,7 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
   private async replaceMedia(file: File, type: 'image' | 'sound'): Promise<void> {
     const cell = this.cell;
     const previousRef = type === 'image' ? (cell.imageId || cell.imageName) : (cell.soundId || cell.soundName);
+    const hadMedia = cellHasMedia(cell);
     this.busy = type;
     try {
       // Même fichier choisi à nouveau pour cette case : on remplace son contenu sans
@@ -286,7 +308,9 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
         this.missingSound = false;
         this.setSoundPreview(file);
       }
-      cell.visible = true;
+      // Premier média d'une case vide : elle devient affichée. Une case qui avait déjà
+      // un média garde son affichage.
+      if (!hadMedia) cell.visible = true;
       if (previousRef && previousRef !== id) {
         await this.releaseSafely(previousRef, type);
       }

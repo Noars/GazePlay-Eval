@@ -53,7 +53,11 @@
 .sound-block {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--gp-space-2);
+  width: 100%;
+  max-width: var(--gp-content-narrow);
+  margin-inline: auto;
   padding: var(--gp-space-3) 0;
 }
 .sound-block audio {
@@ -89,11 +93,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--gp-space-2);
-  padding: var(--gp-space-3) var(--gp-space-4);
+  padding: var(--gp-space-2) var(--gp-space-4) var(--gp-space-3);
 }
+/* Titre sur sa propre ligne, les boutons des réglages en dessous. */
 .settings-bar__title {
-  margin: 0 var(--gp-space-2) 0 0;
+  margin: 0;
+  padding: var(--gp-space-3) var(--gp-space-4) 0;
   font-size: var(--gp-text-md);
   font-weight: 700;
 }
@@ -122,7 +129,7 @@
   box-shadow: inset 0 0 0 1px var(--gp-primary);
 }
 .settings-chip__value {
-  max-width: 14rem;
+  max-width: 22rem;
   overflow: hidden;
   color: var(--gp-primary-text);
   font-weight: 700;
@@ -139,7 +146,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--gp-space-2);
-  max-width: var(--gp-content-narrow);
   padding: var(--gp-space-4);
   border-top: 1px solid var(--gp-border);
 }
@@ -247,12 +253,22 @@
   }
 }
 
-.canvas-help {
+/* Résumé de la grille, sous la grille. */
+.grid-summary {
   display: flex;
-  gap: var(--gp-space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gp-space-2) var(--gp-space-5);
   margin: 0;
   padding: var(--gp-space-3) var(--gp-space-4);
   border-top: 1px solid var(--gp-border);
+  color: var(--gp-text-muted);
+  list-style: none;
+}
+.grid-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gp-space-2);
 }
 
 .grid {
@@ -276,7 +292,9 @@
   gap: 2px;
   width: 100%;
   height: 100%;
-  padding: var(--gp-space-1);
+  /* Bandes du haut et du bas réservées aux pastilles (réponse, avertissement, numéro) :
+     le contenu reste centré et rien ne passe dessous. */
+  padding: 1.6rem var(--gp-space-1);
   overflow: hidden;
   border: 1px solid var(--gp-cell-border);
   border-radius: var(--gp-radius-md);
@@ -306,9 +324,23 @@
 .cell__answer.is-good {
   background: var(--gp-success);
 }
+/* Numéro de la case : pastille en bas à droite, comme celles de la réponse et de l'avertissement. */
 .cell__number {
-  color: var(--gp-text-muted);
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--gp-border-strong);
+  border-radius: 999px;
+  background: var(--gp-surface);
+  color: var(--gp-text);
+  font-size: 0.65rem;
   font-weight: 700;
+  line-height: 1;
 }
 .cell__warning {
   position: absolute;
@@ -344,7 +376,14 @@
   background: repeating-linear-gradient(45deg, var(--gp-surface-2) 0 8px, var(--gp-surface-3) 8px 16px);
   box-shadow: none;
 }
-.cell__hidden-label {
+/* Hachures en fond seulement : noms de fichiers et état de la case sur un fond uni, lisibles. */
+.cell-slot.is-hidden .cell__name,
+.cell-slot.is-hidden .cell__state-label {
+  padding: 0 var(--gp-space-1);
+  border-radius: var(--gp-radius-sm);
+  background: var(--gp-surface);
+}
+.cell__state-label {
   max-width: 100%;
   overflow: hidden;
   color: var(--gp-text-muted);
@@ -353,10 +392,14 @@
   text-align: center;
 }
 
-/* Petites cases : le texte ne tient pas ; hachures, pointillés et nom accessible suffisent. */
+/* Petites cases : le texte ne tient pas ; hachures, pointillés et nom accessible suffisent.
+   Sans bandes réservées, pour laisser la place à l'image (les pastilles la recouvrent un peu). */
 @media (max-width: 576px) {
-  .cell__hidden-label {
+  .cell__state-label {
     display: none;
+  }
+  .cell {
+    padding: var(--gp-space-1);
   }
 }
 

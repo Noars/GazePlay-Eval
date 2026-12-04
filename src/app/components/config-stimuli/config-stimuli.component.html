@@ -12,14 +12,27 @@
   </div>
 
   <div class="inspector__body">
-    @if (!hasMedia) {
-      <div class="visibility-choice">
-        <app-choice-setting [label]="'cell.visible' | t"
-                            [hint]="'cell.visible.hint' | t"
-                            [ngModel]="visible"
-                            (ngModelChange)="setVisible($event)"></app-choice-setting>
+    <div class="answer-choice" role="radiogroup" aria-labelledby="cell-visible-label">
+      <span class="answer-choice__title" id="cell-visible-label">{{ 'cell.visible' | t }}</span>
+      <div class="answer-choice__options">
+        <span class="answer-choice__option answer-choice__option--neutral">
+          <input class="answer-choice__input" type="radio" id="cell-visible-yes" name="cell-visible"
+                 [checked]="visible"
+                 (change)="setVisible(true)">
+          <label class="answer-choice__label" for="cell-visible-yes">
+            <i class="bi bi-eye" aria-hidden="true"></i> {{ 'common.yes' | t }}
+          </label>
+        </span>
+        <span class="answer-choice__option answer-choice__option--neutral">
+          <input class="answer-choice__input" type="radio" id="cell-visible-no" name="cell-visible"
+                 [checked]="!visible"
+                 (change)="setVisible(false)">
+          <label class="answer-choice__label" for="cell-visible-no">
+            <i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'common.no' | t }}
+          </label>
+        </span>
       </div>
-    }
+    </div>
 
     @if (visible) {
       <div class="answer-choice" role="radiogroup" aria-labelledby="cell-answer-label">
@@ -45,72 +58,111 @@
       </div>
     }
 
-    <!-- Image -->
-    <section class="inspector__section" aria-labelledby="cell-image-title">
-      <h3 class="inspector__section-title" id="cell-image-title"><i class="bi bi-image" aria-hidden="true"></i> {{ 'cell.image' | t }}</h3>
-      @if (previewImage) {
-        <div class="inspector__preview">
-          <img [src]="previewImage" [alt]="'editor.preview.of' | t: {name: cell.imageName}">
-        </div>
-      } @else if (missingImage) {
-        <p class="inspector__warning">
-          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          {{ 'cell.imageMissing' | t: {name: cell.imageName} }}
-        </p>
-      }
-      @if (imageUnsupported) {
-        <p class="inspector__warning">
-          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          {{ 'media.unsupported' | t: {name: cell.imageName, formats: imageFormats} }}
-        </p>
-      }
-      <p class="gp-muted gp-text-sm mb-0">{{ 'media.formats' | t: {formats: imageFormats} }}</p>
-      <div class="inspector__actions">
-        <app-file-picker [label]="'editor.choose.image' | t" [accept]="imageAccept"
-                         [fileName]="cell.imageName || ''"
-                         [disabled]="busy !== null"
-                         (fileSelected)="getImageFile($event)"></app-file-picker>
-        @if (previewImage) {
-          <button type="button" class="gp-btn gp-btn--secondary gp-btn--sm" [disabled]="busy !== null" (click)="cropImage()">
-            <i class="bi bi-crop" aria-hidden="true"></i> {{ 'cell.crop' | t }}
+    <!-- Image et son : lignes repliables (fermées : miniature et nom du fichier) -->
+    <div class="media-list">
+      <div class="media-block">
+        <h3 class="media-block__heading">
+          <button type="button" class="media-toggle" id="cell-image-toggle"
+                  [class.is-open]="imageOpen"
+                  [attr.aria-expanded]="imageOpen"
+                  [attr.aria-controls]="imageOpen ? 'cell-image-panel' : null"
+                  (click)="imageOpen = !imageOpen">
+            @if (previewImage) {
+              <img class="media-toggle__thumb" [src]="previewImage" alt="">
+            } @else {
+              <span class="media-toggle__thumb media-toggle__thumb--icon" aria-hidden="true"><i class="bi bi-image"></i></span>
+            }
+            <span class="media-toggle__label">{{ 'cell.image' | t }}</span><span class="visually-hidden"> : </span>
+            <span class="media-toggle__value" [class.is-empty]="!cell.imageName">{{ cell.imageName || ('cell.media.noImage' | t) }}</span>
+            <i class="bi bi-chevron-down media-toggle__icon" aria-hidden="true"></i>
           </button>
+        </h3>
+        @if (missingImage && !previewImage) {
+          <p class="inspector__warning">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            {{ 'cell.imageMissing' | t: {name: cell.imageName} }}
+          </p>
         }
-        <button type="button" class="gp-btn gp-btn--danger-outline gp-btn--sm"
-                [disabled]="!cell.imageName || busy !== null" (click)="deleteImage()">
-          <i class="bi bi-trash3" aria-hidden="true"></i> {{ 'editor.remove.image' | t }}
-        </button>
+        @if (imageUnsupported) {
+          <p class="inspector__warning">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            {{ 'media.unsupported' | t: {name: cell.imageName, formats: imageFormats} }}
+          </p>
+        }
+        @if (imageOpen) {
+          <div class="media-panel" id="cell-image-panel" role="region" aria-labelledby="cell-image-toggle"
+               (keydown.escape)="closeMedia('image')">
+            @if (previewImage) {
+              <div class="inspector__preview">
+                <img [src]="previewImage" [alt]="'editor.preview.of' | t: {name: cell.imageName}">
+              </div>
+            }
+            <p class="gp-muted gp-text-sm mb-0">{{ 'media.formats' | t: {formats: imageFormats} }}</p>
+            <div class="inspector__actions">
+              <app-file-picker [label]="'editor.choose.image' | t" [accept]="imageAccept"
+                               [fileName]="cell.imageName || ''"
+                               [disabled]="busy !== null"
+                               (fileSelected)="getImageFile($event)"></app-file-picker>
+              @if (previewImage) {
+                <button type="button" class="gp-btn gp-btn--secondary gp-btn--sm" [disabled]="busy !== null" (click)="cropImage()">
+                  <i class="bi bi-crop" aria-hidden="true"></i> {{ 'cell.crop' | t }}
+                </button>
+              }
+              <button type="button" class="gp-btn gp-btn--danger-outline gp-btn--sm"
+                      [disabled]="!cell.imageName || busy !== null" (click)="deleteImage()">
+                <i class="bi bi-trash3" aria-hidden="true"></i> {{ 'editor.remove.image' | t }}
+              </button>
+            </div>
+          </div>
+        }
       </div>
-    </section>
 
-    <!-- Son -->
-    <section class="inspector__section" aria-labelledby="cell-sound-title">
-      <h3 class="inspector__section-title" id="cell-sound-title"><i class="bi bi-music-note-beamed" aria-hidden="true"></i> {{ 'cell.sound' | t }}</h3>
-      @if (previewSound) {
-        <audio controls [attr.src]="previewSound" [attr.aria-label]="'editor.preview.sound' | t: {name: cell.soundName}"></audio>
-      } @else if (missingSound) {
-        <p class="inspector__warning">
-          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          {{ 'cell.soundMissing' | t: {name: cell.soundName} }}
-        </p>
-      }
-      @if (soundUnsupported) {
-        <p class="inspector__warning">
-          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          {{ 'media.unsupported' | t: {name: cell.soundName, formats: soundFormats} }}
-        </p>
-      }
-      <p class="gp-muted gp-text-sm mb-0">{{ 'media.formats' | t: {formats: soundFormats} }}</p>
-      <div class="inspector__actions">
-        <app-file-picker [label]="'editor.choose.sound' | t" [accept]="soundAccept"
-                         [fileName]="cell.soundName || ''"
-                         [disabled]="busy !== null"
-                         (fileSelected)="getSoundFile($event)"></app-file-picker>
-        <button type="button" class="gp-btn gp-btn--danger-outline gp-btn--sm"
-                [disabled]="!cell.soundName || busy !== null" (click)="deleteSound()">
-          <i class="bi bi-trash3" aria-hidden="true"></i> {{ 'editor.remove.sound' | t }}
-        </button>
+      <div class="media-block">
+        <h3 class="media-block__heading">
+          <button type="button" class="media-toggle" id="cell-sound-toggle"
+                  [class.is-open]="soundOpen"
+                  [attr.aria-expanded]="soundOpen"
+                  [attr.aria-controls]="soundOpen ? 'cell-sound-panel' : null"
+                  (click)="soundOpen = !soundOpen">
+            <span class="media-toggle__thumb media-toggle__thumb--icon" aria-hidden="true"><i class="bi bi-music-note-beamed"></i></span>
+            <span class="media-toggle__label">{{ 'cell.sound' | t }}</span><span class="visually-hidden"> : </span>
+            <span class="media-toggle__value" [class.is-empty]="!cell.soundName">{{ cell.soundName || ('cell.media.noSound' | t) }}</span>
+            <i class="bi bi-chevron-down media-toggle__icon" aria-hidden="true"></i>
+          </button>
+        </h3>
+        @if (missingSound && !previewSound) {
+          <p class="inspector__warning">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            {{ 'cell.soundMissing' | t: {name: cell.soundName} }}
+          </p>
+        }
+        @if (soundUnsupported) {
+          <p class="inspector__warning">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            {{ 'media.unsupported' | t: {name: cell.soundName, formats: soundFormats} }}
+          </p>
+        }
+        @if (soundOpen) {
+          <div class="media-panel" id="cell-sound-panel" role="region" aria-labelledby="cell-sound-toggle"
+               (keydown.escape)="closeMedia('sound')">
+            @if (previewSound) {
+              <audio controls [attr.src]="previewSound" [attr.aria-label]="'editor.preview.sound' | t: {name: cell.soundName}"></audio>
+            }
+            <p class="gp-muted gp-text-sm mb-0">{{ 'media.formats' | t: {formats: soundFormats} }}</p>
+            <div class="inspector__actions">
+              <app-file-picker [label]="'editor.choose.sound' | t" [accept]="soundAccept"
+                               [fileName]="cell.soundName || ''"
+                               [disabled]="busy !== null"
+                               (fileSelected)="getSoundFile($event)"></app-file-picker>
+              <button type="button" class="gp-btn gp-btn--danger-outline gp-btn--sm"
+                      [disabled]="!cell.soundName || busy !== null" (click)="deleteSound()">
+                <i class="bi bi-trash3" aria-hidden="true"></i> {{ 'editor.remove.sound' | t }}
+              </button>
+            </div>
+          </div>
+        }
       </div>
-    </section>
+    </div>
 
     @if (busy) {
       <p class="gp-muted gp-text-sm" role="status"><span class="gp-spinner" aria-hidden="true"></span> {{ 'cell.saving' | t }}</p>
@@ -118,13 +170,10 @@
   </div>
 
   <div class="inspector__footer">
-    <button type="button" class="gp-btn gp-btn--ghost gp-btn--sm"
+    <button type="button" class="gp-btn gp-btn--danger gp-btn--sm"
             [disabled]="(!previewImage && !previewSound && !cell.imageName && !cell.soundName) || busy !== null"
-            (click)="deleteCell()">
-      {{ 'cell.clear' | t }}
-    </button>
-    <button type="button" class="gp-btn gp-btn--primary gp-btn--sm" (click)="finish()">
-      <i class="bi bi-check2" aria-hidden="true"></i> {{ 'cell.finish' | t }}
+            (click)="requestClear()">
+      <i class="bi bi-trash3" aria-hidden="true"></i> {{ 'cell.clear' | t }}
     </button>
   </div>
 </div>

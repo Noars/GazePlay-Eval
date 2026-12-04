@@ -1398,14 +1398,22 @@ describe('ModifyScreenComponent', () => {
 
   // ─── zoomIn / zoomOut ───────────────────────────────────────────────────────
 
-  it('zoomIn — augmente cellSize sans dépasser le maximum (168)', async () => {
+  it('zoom par défaut → cases de 160 px (fenêtre de test de 800 px de large)', async () => {
     createComponent(makeStimuli());
     await fixture.whenStable();
-    component.cellSize = 160;
+    expect(component.cellSize).toBe(160);
+    expect(component.canZoomIn).toBe(true);
+    expect(component.canZoomOut).toBe(true);
+  });
+
+  it('zoomIn — augmente cellSize sans dépasser le maximum (208)', async () => {
+    createComponent(makeStimuli());
+    await fixture.whenStable();
+    component.cellSize = 200;
 
     component.zoomIn();
 
-    expect(component.cellSize).toBe(168); // 160 + 20 plafonné à 168
+    expect(component.cellSize).toBe(208); // 200 + 20 plafonné à 208
     expect(component.canZoomIn).toBe(false);
   });
 
@@ -1888,7 +1896,7 @@ describe('ModifyScreenComponent', () => {
     expect(component.cellLabel(1)).toBe('Case 2, ligne 1, colonne 2 : case vide non affichée');
   });
 
-  it('case non affichée → hachurée avec « Non affichée », sans pastille de réponse', async () => {
+  it('case vide → « Case vide affichée » ou hachurée avec « Case vide non affichée », sans pastille', async () => {
     createComponent(makeStimuliGrid(1, 2, {0: cell(), 1: cell({visible: false})}));
     await fixture.whenStable();
     fixture.detectChanges();
@@ -1896,9 +1904,103 @@ describe('ModifyScreenComponent', () => {
     const slots = fixture.nativeElement.querySelectorAll('.cell-slot');
     expect(slots[0].classList).not.toContain('is-hidden');
     expect(slots[1].classList).toContain('is-hidden');
-    expect(slots[1].textContent).toContain('Non affichée');
+    expect(slots[1].querySelector('.cell__state-label')?.textContent?.trim()).toBe('Case vide non affichée');
+    expect(slots[0].querySelector('.cell__state-label')?.textContent?.trim()).toBe('Case vide affichée');
     expect(slots[1].querySelector('.cell__answer')).toBeNull();
     expect(slots[0].querySelector('.cell__answer')).not.toBeNull();
+  });
+
+  it('case masquée avec une image → miniature hachurée, « Non affichée », sans pastille ; nom accessible', async () => {
+    const image = new File(['img'], 'chat.png', {type: 'image/png'});
+    createComponent(makeStimuliGrid(1, 2, {
+      0: cell(),
+      1: cell({imageName: 'chat.png', imageFile: image, goodAnswer: true, visible: false}),
+    }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const slot = fixture.nativeElement.querySelectorAll('.cell-slot')[1] as HTMLElement;
+    expect(slot.classList).toContain('is-hidden');
+    expect(slot.querySelector('.cell__thumbnail')).not.toBeNull();
+    expect(slot.querySelector('.cell__state-label')?.textContent?.trim()).toBe('Non affichée');
+    expect(fixture.nativeElement.querySelectorAll('.cell-slot')[0].querySelector('.cell__state-label')?.textContent?.trim())
+      .toBe('Case vide affichée');
+    expect(slot.querySelector('.cell__answer')).toBeNull();
+    expect(component.cellLabel(1)).toBe('Case 2, ligne 1, colonne 2 : image chat.png, non affichée');
+  });
+
+  it('case masquée avec un média → sélectionnable par les outils (multi-sélection, suppression)', async () => {
+    createComponent(makeStimuliGrid(1, 3, {
+      0: cell({imageName: 'a.png', visible: false}),
+      1: cell({visible: false}),
+      2: cell(),
+    }));
+    await fixture.whenStable();
+
+    component.toggleMultiSelectMode();
+    component.openStimuliData(0);
+    component.openStimuliData(1);
+    expect([...component.selectedCells]).toStrictEqual([0]);
+
+    component.onDeleteClick();
+    component.confirmDelete();
+    expect(component.screenToModify.values[12][0]).toMatchObject({imageName: '', visible: false});
+  });
+
+  it('résumé sous la grille → cases affichées (dont bonnes réponses), vides affichées, non affichées', async () => {
+    createComponent(makeStimuliGrid(2, 2, {
+      0: cell({imageName: 'a.png', goodAnswer: true}),
+      1: cell({imageName: 'b.png'}),
+      2: cell(),
+      3: cell({imageName: 'c.png', goodAnswer: true, visible: false}),
+    }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const items = Array.from(fixture.nativeElement.querySelectorAll('.grid-summary li') as NodeListOf<HTMLElement>)
+      .map(item => item.textContent?.trim());
+    expect(items).toStrictEqual([
+      'Cases affichées : 3 (dont 1 bonne(s) réponse(s))',
+      'Cases vides affichées : 1',
+      'Cases non affichées : 1',
+    ]);
+    expect(fixture.nativeElement.querySelector('.grid-summary')?.getAttribute('aria-label')).toBe('Résumé de la grille');
+  });
+
+  it('un seul bouton « Terminer et revenir à la liste » (en haut de la page)', async () => {
+    createComponent(makeStimuli());
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const finish = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .filter(button => button.textContent?.includes('Terminer et revenir à la liste'));
+    expect(finish.length).toBe(1);
+    expect(finish[0].closest('header')).not.toBeNull();
+  });
+
+  it('réduction de la grille → une case masquée avec média retirée est annulable', async () => {
+    createComponent(makeStimuliGrid(1, 2, {0: cell({imageName: 'a.png'}), 1: cell({imageName: 'b.png', visible: false})}));
+    await fixture.whenStable();
+
+    component.setGridSize(1, 1);
+
+    expect(component.canUndo).toBe(true);
+    expect(component.screenToModify.values[12][1]).toBeUndefined();
+  });
+
+  it('pastille du numéro en bas à droite sur chaque case, avec ou sans média', async () => {
+    createComponent(makeStimuliGrid(1, 3, {
+      0: cell({imageName: 'a.png', soundName: 'b.mp3'}),
+      1: cell(),
+      2: cell({imageName: 'c.png', visible: false}),
+    }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const numbers = Array.from(fixture.nativeElement.querySelectorAll('.cell-slot') as NodeListOf<HTMLElement>)
+      .map(slot => slot.querySelectorAll('.cell__number'))
+      .map(found => [found.length, found[0]?.textContent?.trim()]);
+    expect(numbers).toStrictEqual([[1, '1'], [1, '2'], [1, '3']]);
   });
 
   it('les cases sont des boutons nommés, une seule dans l\'ordre de tabulation', async () => {
@@ -1962,7 +2064,7 @@ describe('ModifyScreenComponent', () => {
     const cells = component.screenToModify.values[12];
     expect(cells[0]).toMatchObject({visible: true, goodAnswer: true});
     expect(cells[1].visible).toBe(false);
-    expect(cells[2]).toMatchObject({visible: false, goodAnswer: false});
+    expect(cells[2]).toMatchObject({visible: false, goodAnswer: true});
     expect('hidden' in cells[1]).toBe(false);
   });
 
@@ -2060,11 +2162,14 @@ describe('ModifyScreenComponent', () => {
     expect(component.settingSummary('next')).toBe('12,5 s');
     expect(component.settingSummary('selection')).toBe('2 · Bonnes réponses');
     expect(component.settingSummary('fixation')).toBe('1 s');
-    expect(component.settingSummary('behaviour')).toBe('ordre aléatoire');
+    expect(component.settingSummary('behaviour')).toBe('ordre aléatoire · restent affichés');
     expect(component.settingSummary('sound')).toBe('consigne.mp3');
 
     screen.values[2] = false;
+    screen.values[7] = false;
+    screen.values[8] = true;
     screen.values[9] = false;
+    expect(component.settingSummary('behaviour')).toBe('ordre fixe · cachés après sélection');
     expect(component.settingSummary('next')).toBe('sans limite');
     expect(component.settingSummary('sound')).toBe('aucun');
   });

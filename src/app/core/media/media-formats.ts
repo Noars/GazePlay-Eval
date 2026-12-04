@@ -1,6 +1,5 @@
 import {instructionScreenConstModel, screenTypeModel, stimuliScreenConstModel} from '../../shared/screenModel';
 import type {MediaType} from './media-library.service';
-import {isCellVisible} from '../../shared/stimuli-cells';
 
 /**
  * Formats de médias acceptés par le site : ceux que GazePlay-Learning lit réellement.
@@ -89,7 +88,7 @@ export interface UnsupportedMedia {
 /**
  * Liste, d'après leur extension, les médias que GazePlay-Learning refuserait à l'import. Parcourt
  * les mêmes champs que lui : le média d'une instruction ou le son d'une grille désactivés sont
- * ignorés. Les emplacements vides sont ignorés aussi : ils ne contiennent aucun média.
+ * ignorés. Les médias des cases non affichées sont listés : ils sont exportés comme les autres.
  */
 export function findUnsupportedMedia(screens: screenTypeModel[] | null | undefined): UnsupportedMedia[] {
   const found: UnsupportedMedia[] = [];
@@ -107,7 +106,7 @@ export function findUnsupportedMedia(screens: screenTypeModel[] | null | undefin
     if (screen?.type === stimuliScreenConstModel) {
       if (values[9]) add(values[10], 'sound');
       for (const cell of Object.values((values[12] ?? {}) as Record<string, any>)) {
-        if (!isCellVisible(cell)) continue;
+        if (!cell || typeof cell !== 'object') continue;
         add(cell.imageName, 'image');
         add(cell.soundName, 'sound');
       }

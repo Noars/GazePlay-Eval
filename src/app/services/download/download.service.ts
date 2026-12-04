@@ -18,7 +18,7 @@ import {
 } from '../../shared/screenModel';
 import {saveModel, saveModelDefault} from '../../shared/saveModel';
 import {IndexedDBService} from '../indexedDB/indexed-db.service';
-import {normalizeStimuliCell} from '../../shared/stimuli-cells';
+import {exportStimuliCell, normalizeStimuliCell} from '../../shared/stimuli-cells';
 
 @Injectable({
   providedIn: 'root'
@@ -296,8 +296,9 @@ export class DownloadService {
       delete entry.imageId;
       delete entry.soundId;
       // `visible` est exporté dans les deux formats (lu par GazePlay-Learning) ; l'ancien
-      // `hidden` est retiré.
-      normalizeStimuliCell(entry);
+      // `hidden` est retiré. Dans le .zip, une case non affichée n'est jamais une bonne
+      // réponse ; le .gpSave garde la réponse choisie (rétablie si la case est réaffichée).
+      if (zipMode) exportStimuliCell(entry); else normalizeStimuliCell(entry);
     }
 
     let audioFile: File | Blob | null = this.isValidFile(stimuliValues[11]) ? stimuliValues[11] : null;
@@ -434,7 +435,7 @@ export class DownloadService {
 
       delete entry.imageFile;
       delete entry.soundFile;
-      normalizeStimuliCell(entry);
+      if (zipMode) exportStimuliCell(entry); else normalizeStimuliCell(entry);
     }
 
     let globalAudioFile: File | Blob | null = this.isValidFile(values[11]) ? values[11] : null;

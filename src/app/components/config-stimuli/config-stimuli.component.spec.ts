@@ -12,6 +12,7 @@ import {MediaValidationService} from '../../core/media/media-validation.service'
 import {stimuliScreenValues} from '../../shared/screenModel';
 import type {Mocked} from 'vitest';
 import {createSpyObj} from '../../testing/spy-obj';
+import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
 
 function makeCell(overrides: Partial<stimuliScreenValues> = {}): stimuliScreenValues {
   return {
@@ -107,6 +108,9 @@ describe('ConfigStimuliComponent', () => {
   });
 
   it('sélecteurs limités aux formats acceptés, formats affichés', () => {
+    component.imageOpen = true;
+    component.soundOpen = true;
+    fixture.detectChanges();
     const inputs = fixture.nativeElement.querySelectorAll('input[type="file"]');
     expect(inputs[0].getAttribute('accept')).toBe('.png,.jpg,.jpeg,.gif,.bmp');
     expect(inputs[1].getAttribute('accept')).toBe('.mp3,.wav,.aif,.aiff');
@@ -210,9 +214,9 @@ describe('ConfigStimuliComponent', () => {
     component.data.screen[0] = makeCell({visible: true});
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const group = el.querySelector('.answer-choice[role="radiogroup"]')!;
     const good = el.querySelector<HTMLInputElement>('#cell-answer-good')!;
     const wrong = el.querySelector<HTMLInputElement>('#cell-answer-wrong')!;
+    const group = good.closest('[role="radiogroup"]')!;
 
     expect(el.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent).toContain('Réponse');
     expect(el.querySelector('label[for="cell-answer-good"]')?.textContent).toContain('Bonne réponse');
@@ -450,25 +454,31 @@ describe('ConfigStimuliComponent', () => {
     expect(autoSaveSpy.autoSave).toHaveBeenCalledWith('stimuli');
   });
 
-  // ─── Affichage de la case vide ──────────────────────────────────────────────
+  // ─── Affichage de la case ───────────────────────────────────────────────────
 
-  /** Bouton « Oui » ou « Non » de la question « Afficher la case vide ? ». */
-  function visibilityOption(label: 'Oui' | 'Non'): HTMLInputElement | undefined {
-    const options = fixture.nativeElement.querySelectorAll('.visibility-choice .gp-segmented__option') as NodeListOf<HTMLElement>;
-    return Array.from(options).find(option => option.textContent?.trim() === label)?.querySelector('input') ?? undefined;
-  }
+  const yes = () => fixture.nativeElement.querySelector('#cell-visible-yes') as HTMLInputElement;
+  const no = () => fixture.nativeElement.querySelector('#cell-visible-no') as HTMLInputElement;
 
-  it('case vide → question « Afficher la case vide ? » sur Non, sans choix de réponse', async () => {
+  it('« Afficher la case » → titre et deux boutons Oui / Non nommés, sans texte d\'aide', async () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.visibility-choice')?.textContent).toContain('Afficher la case vide ?');
-    expect(visibilityOption('Non')?.checked).toBe(true);
-    expect(el.querySelector('#cell-answer-good')).toBeNull();
+    const group = yes().closest('[role="radiogroup"]')!;
+    expect(el.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent?.trim()).toBe('Afficher la case');
+    expect(el.querySelector('label[for="cell-visible-yes"]')?.textContent?.trim()).toBe('Oui');
+    expect(el.querySelector('label[for="cell-visible-no"]')?.textContent?.trim()).toBe('Non');
+    expect(group.querySelector('.gp-setting__hint')).toBeNull();
   });
 
-  it('case vide → « Oui » l\'affiche et propose la réponse ; « Non » la remet en mauvaise réponse', () => {
-    visibilityOption('Oui')!.click();
+  it('case vide → sur Non, sans choix de réponse', async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(no().checked).toBe(true);
+    expect(fixture.nativeElement.querySelector('#cell-answer-good')).toBeNull();
+  });
+
+  it('« Oui » affiche la case et propose la réponse ; « Non » la masque en conservant la réponse', () => {
+    yes().click();
     fixture.detectChanges();
     expect(component.data.screen[0].visible).toBe(true);
     const good = fixture.nativeElement.querySelector('#cell-answer-good') as HTMLInputElement;
@@ -476,20 +486,25 @@ describe('ConfigStimuliComponent', () => {
     fixture.detectChanges();
     expect(component.data.screen[0].goodAnswer).toBe(true);
 
-    component.setVisible(false);
+    no().click();
     fixture.detectChanges();
-    expect(component.data.screen[0]).toMatchObject({visible: false, goodAnswer: false});
+    expect(component.data.screen[0]).toMatchObject({visible: false, goodAnswer: true});
     expect(fixture.nativeElement.querySelector('#cell-answer-good')).toBeNull();
   });
 
-  it('case avec une image ou un son → pas de question, la case est affichée', () => {
-    component.data.screen[0] = makeCell({soundName: 'chant.mp3', visible: false});
+  it('case avec une image ou un son → la question est posée aussi, et « Non » la masque', () => {
+    component.data.screen[0] = makeCell({soundName: 'chant.mp3', visible: true});
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.visibility-choice')).toBeNull();
+    expect(yes().checked).toBe(true);
     expect(fixture.nativeElement.querySelector('#cell-answer-good')).not.toBeNull();
+
+    no().click();
+    fixture.detectChanges();
+    expect(component.data.screen[0]).toMatchObject({soundName: 'chant.mp3', visible: false});
+    expect(fixture.nativeElement.querySelector('#cell-answer-good')).toBeNull();
   });
 
-  it('ajout d\'une image ou d\'un son → la case passe à « Oui »', async () => {
+  it('premier média d\'une case vide → la case passe à « Oui »', async () => {
     await component.getImageFile(new File(['img'], 'photo.png', {type: 'image/png'}));
     expect(component.data.screen[0].visible).toBe(true);
 
@@ -498,7 +513,16 @@ describe('ConfigStimuliComponent', () => {
     expect(component.data.screen[0].visible).toBe(true);
   });
 
-  it('image retirée ou case vidée → la case reste affichée', async () => {
+  it('case masquée qui a déjà un média → ajouter ou remplacer un média la laisse masquée', async () => {
+    component.data.screen[0] = makeCell({imageId: 'TestProject/img.png', imageName: 'img.png', visible: false});
+    await component.getSoundFile(new File(['snd'], 'son.mp3', {type: 'audio/mpeg'}));
+    expect(component.data.screen[0]).toMatchObject({soundName: 'son.mp3', visible: false});
+
+    await component.getImageFile(new File(['img'], 'photo.png', {type: 'image/png'}));
+    expect(component.data.screen[0]).toMatchObject({imageName: 'photo.png', visible: false});
+  });
+
+  it('image retirée ou case vidée → l\'affichage de la case ne change pas', async () => {
     component.data.screen[0] = makeCell({imageId: 'TestProject/img.png', imageName: 'img.png'});
     await component.deleteImage();
     expect(component.data.screen[0].visible).toBe(true);
@@ -506,10 +530,117 @@ describe('ConfigStimuliComponent', () => {
     component.data.screen[0] = makeCell({soundId: 'TestProject/snd.mp3', soundName: 'snd.mp3'});
     await component.deleteCell();
     expect(component.data.screen[0].visible).toBe(true);
+
+    component.data.screen[0] = makeCell({imageId: 'TestProject/img.png', imageName: 'img.png', visible: false});
+    await component.deleteImage();
+    expect(component.data.screen[0].visible).toBe(false);
   });
 
   it('case vidée alors qu\'elle était vide et non affichée → reste non affichée', async () => {
     await component.deleteCell();
     expect(component.data.screen[0].visible).toBe(false);
+  });
+
+  // ─── Image et son repliables ───────────────────────────────────────────────
+
+  it('Image et Son → lignes fermées par défaut : miniature ou icône, nom du fichier ou « aucune/aucun »', () => {
+    component.data.screen[0] = makeCell({soundName: 'chant.mp3', visible: true});
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const image = el.querySelector<HTMLButtonElement>('#cell-image-toggle')!;
+    const sound = el.querySelector<HTMLButtonElement>('#cell-sound-toggle')!;
+
+    expect(image.getAttribute('aria-expanded')).toBe('false');
+    expect(sound.getAttribute('aria-expanded')).toBe('false');
+    expect(image.textContent?.replace(/\s+/g, ' ').trim()).toBe('Image : aucune');
+    expect(sound.textContent?.replace(/\s+/g, ' ').trim()).toBe('Son : chant.mp3');
+    expect(el.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  it('clic sur une ligne → détail déplié en dessous (région nommée), nouveau clic → replié', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const image = el.querySelector<HTMLButtonElement>('#cell-image-toggle')!;
+
+    image.click();
+    fixture.detectChanges();
+    expect(image.getAttribute('aria-expanded')).toBe('true');
+    expect(image.getAttribute('aria-controls')).toBe('cell-image-panel');
+    const panel = el.querySelector('#cell-image-panel')!;
+    expect(panel.getAttribute('role')).toBe('region');
+    expect(panel.getAttribute('aria-labelledby')).toBe('cell-image-toggle');
+    expect(panel.querySelector('input[type="file"]')).not.toBeNull();
+    expect(el.querySelector('#cell-sound-panel')).toBeNull();
+
+    image.click();
+    fixture.detectChanges();
+    expect(el.querySelector('#cell-image-panel')).toBeNull();
+  });
+
+  it('Échap dans une ligne dépliée → la referme et rend le focus à son bouton', async () => {
+    vi.useFakeTimers();
+    try {
+      component.soundOpen = true;
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('#cell-sound-panel')
+        .dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+      fixture.detectChanges();
+      vi.runAllTimers();
+
+      expect(component.soundOpen).toBe(false);
+      expect(document.activeElement?.id).toBe('cell-sound-toggle');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('autre case ouverte → lignes repliées ; même case → état conservé', async () => {
+    await component.ngOnChanges();
+    component.imageOpen = true;
+    component.soundOpen = true;
+    await component.ngOnChanges();
+    expect(component.imageOpen).toBe(true);
+
+    component.data = {cell: 1, screen: {0: makeCell(), 1: makeCell()}, cols: 2};
+    await component.ngOnChanges();
+    expect(component.imageOpen).toBe(false);
+    expect(component.soundOpen).toBe(false);
+  });
+
+  it('média incompatible → signalé même ligne repliée', () => {
+    component.data.screen[0] = makeCell({imageName: 'papillon.svg'});
+    fixture.detectChanges();
+    expect(component.imageOpen).toBe(false);
+    expect(fixture.nativeElement.querySelector('.inspector__warning')?.textContent).toContain('papillon.svg');
+  });
+
+  // ─── Pied du panneau ────────────────────────────────────────────────────────
+
+  it('pied du panneau : seulement « Vider la case » (rouge), plus de bouton « Terminer »', () => {
+    component.data.screen[0] = makeCell({imageName: 'img.png', visible: true});
+    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll('.inspector__footer button') as NodeListOf<HTMLButtonElement>;
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].textContent?.trim()).toBe('Vider la case');
+    expect(buttons[0].classList).toContain('gp-btn--danger');
+  });
+
+  it('« Vider la case » → confirmation demandée ; annulée → case inchangée', async () => {
+    const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'confirm').mockResolvedValue(false);
+    component.data.screen[0] = makeCell({imageId: 'TestProject/img.png', imageName: 'img.png', goodAnswer: true, visible: true});
+
+    await component.requestClear();
+
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({title: 'Vider la case 1 ?', tone: 'danger'}));
+    expect(component.data.screen[0]).toMatchObject({imageName: 'img.png', goodAnswer: true});
+    expect(idbServiceSpy.releaseFile).not.toHaveBeenCalled();
+  });
+
+  it('« Vider la case » confirmé → la case est vidée', async () => {
+    vi.spyOn(TestBed.inject(ConfirmService), 'confirm').mockResolvedValue(true);
+    component.data.screen[0] = makeCell({imageId: 'TestProject/img.png', imageName: 'img.png', goodAnswer: true, visible: true});
+
+    await component.requestClear();
+
+    expect(component.data.screen[0]).toMatchObject({imageName: '', goodAnswer: false, visible: true});
   });
 });
