@@ -658,6 +658,8 @@ export const FR = {
   'download.export.success': 'Le fichier .zip pour GazePlay-Learning a été généré.',
   'download.export.error': 'L\'export a échoué. Vérifiez que les médias de l\'évaluation sont toujours disponibles, puis réessayez.',
   'download.backup.error': 'Le téléchargement du fichier .gpSave a échoué.',
+  'download.export.mediaError': 'L\'export a échoué : le fichier « {name} » de l\'écran {screen} n\'a pas pu être lu. Choisissez-le à nouveau dans cet écran, puis réessayez.',
+  'download.backup.mediaError': 'Le téléchargement du fichier .gpSave a échoué : le fichier « {name} » de l\'écran {screen} n\'a pas pu être lu. Choisissez-le à nouveau dans cet écran, puis réessayez.',
   'download.backup.success': 'Le fichier .gpSave a été généré.',
   'download.check.noScreens': 'L\'évaluation ne contient aucun écran.',
   'download.check.noName': 'L\'évaluation n\'a pas de nom : les fichiers s\'appelleront « Nouvelle Evaluation ».',

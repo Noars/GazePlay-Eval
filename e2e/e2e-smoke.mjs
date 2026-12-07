@@ -135,6 +135,8 @@ async function launchChromium(exe, profile) {
   const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
   const c = rpc(await connect(`ws://127.0.0.1:${port}${wsPath}`));
   const version = (await c.send('Browser.getVersion')).product;
+  // Téléchargements (export .zip/.gpSave) enregistrés sans question dans le profil temporaire.
+  await c.send('Browser.setDownloadBehavior', {behavior: 'allow', downloadPath: path.join(profile, 'telechargements')});
 
   async function newPage() {
     const {targetId} = await c.send('Target.createTarget', {url: 'about:blank'});
@@ -186,6 +188,14 @@ async function launchChromium(exe, profile) {
 
 async function launchFirefox(exe, profile) {
   const port = 9300 + Math.floor(Math.random() * 600);
+  // Téléchargements (export .zip/.gpSave) enregistrés sans question dans le profil temporaire.
+  fs.writeFileSync(path.join(profile, 'user.js'), [
+    'user_pref("browser.download.folderList", 2);',
+    `user_pref("browser.download.dir", ${JSON.stringify(path.join(profile, 'telechargements'))});`,
+    'user_pref("browser.download.useDownloadDir", true);',
+    'user_pref("browser.download.always_ask_before_handling_new_types", false);',
+    'user_pref("browser.download.alwaysOpenPanel", false);',
+  ].join('\n'));
   const proc = spawn(exe, ['-headless', '-no-remote', '-profile', profile, '--remote-debugging-port', String(port)], {stdio: 'ignore'});
   const c = rpc(await connect(`ws://127.0.0.1:${port}/session`));
   const session = await c.send('session.new', {capabilities: {}});
@@ -279,6 +289,61 @@ async function scenarios(browser, base, missing, check, profile) {
     imported.screens.join() === 'instruction,stimuli,transition' && imported.fields.length === 3 && imported.ids.length === 3,
     JSON.stringify(imported));
 
+  // Médias choisis puis déplacés sur le disque : l'application garde la copie du navigateur,
+  // l'aperçu et les deux téléchargements fonctionnent sans recharger la page.
+  const mediaDir = path.join(profile, 'medias');
+  const movedDir = path.join(profile, 'medias-deplaces');
+  fs.mkdirSync(mediaDir, {recursive: true});
+  fs.mkdirSync(movedDir, {recursive: true});
+  fs.copyFileSync(path.join(ROOT, 'tests', 'gazeplay-mesange.png'), path.join(mediaDir, 'chat.png'));
+  fs.copyFileSync(path.join(ROOT, 'tests', 'gazeplay-oiseau.mp3'), path.join(mediaDir, 'miaou.mp3'));
+  const openFirstCell = () => run(a, `location.hash='#/create-eval';
+    const idx=working().listScreens.findIndex(s=>s.type==='stimuli');
+    (await until(()=>document.querySelector('#screen-select-'+idx))).click();await sleep(150);
+    document.querySelector('#screen-edit-button').click();
+    (await until(()=>document.querySelector('#stimuli-cell-0'))).click();
+    await until(()=>document.querySelector('#cell-image-toggle'));
+    for (const k of ['image','sound']) { const t=document.querySelector('#cell-'+k+'-toggle'); if(t.getAttribute('aria-expanded')!=='true') t.click(); }
+    await until(()=>document.querySelector('app-config-stimuli input[type=file][accept*=".mp3"]'));return 1;`);
+  await openFirstCell();
+  await a.setFiles('app-config-stimuli input[type=file][accept*=".png"]', path.join(mediaDir, 'chat.png'));
+  await run(a, `await until(()=>document.querySelector('app-config-stimuli')?.textContent.includes('chat.png'));return 1;`);
+  await a.setFiles('app-config-stimuli input[type=file][accept*=".mp3"]', path.join(mediaDir, 'miaou.mp3'));
+  await run(a, `await until(()=>document.querySelector('app-config-stimuli')?.textContent.includes('miaou.mp3'));return 1;`);
+  const finishEditor = () => run(a, `document.querySelector('.editor__header .gp-btn--primary').click();await sleep(300);
+    document.querySelector('#duration-warning .gp-btn--ghost')?.click();
+    await until(()=>document.querySelector('#screen-edit-button'));return 1;`);
+  await finishEditor();
+  for (const name of ['chat.png', 'miaou.mp3']) fs.renameSync(path.join(mediaDir, name), path.join(movedDir, name));
+
+  // Case rouverte après le déplacement : ses aperçus sont recréés à partir des fichiers gardés.
+  await openFirstCell();
+  const moved = JSON.parse(await run(a, `const img=await until(()=>document.querySelector('#cell-image-panel img'));
+    if(!img.complete) await new Promise(r=>{img.onload=img.onerror=r;setTimeout(r,3000);});
+    const audio=await until(()=>document.querySelector('app-config-stimuli audio'));audio.load();
+    const sound=await new Promise(r=>{audio.onloadedmetadata=()=>r(true);audio.onerror=()=>r(false);setTimeout(()=>r(false),3000);});
+    const preview={image:img.naturalWidth>0,sound};
+    document.querySelector('.editor__header .gp-btn--primary').click();await sleep(300);
+    document.querySelector('#duration-warning .gp-btn--ghost')?.click();
+    await until(()=>document.querySelector('#screen-edit-button'));
+    const results=[];
+    location.hash='#/download-eval';
+    const buttons=await until(()=>{const b=[...document.querySelectorAll('main button.gp-btn--block')];return b.length===2&&b;});
+    for (const button of buttons) {
+      const before=new Set(document.querySelectorAll('.flash-region > *'));
+      await until(()=>!button.disabled);button.click();
+      const flash=await until(()=>[...document.querySelectorAll('.flash-region > *')].find(e=>!before.has(e)&&e.textContent.trim()),10000).catch(()=>null);
+      results.push({ok:flash?.closest('.flash-region')?.getAttribute('role')==='status',message:flash?.textContent.trim()??''});
+    }
+    return JSON.stringify({preview,results});`));
+  const downloadsDir = path.join(profile, 'telechargements');
+  for (let i = 0; i < 100 && !(fs.existsSync(downloadsDir) && fs.readdirSync(downloadsDir).filter(f => /\.(zip|gpSave)$/.test(f)).length >= 2); i++) await sleep(100);
+  const downloaded = fs.existsSync(downloadsDir) ? fs.readdirSync(downloadsDir).filter(f => /\.(zip|gpSave)$/.test(f)) : [];
+  check('médias déplacés sur le disque après leur choix : aperçu, export .zip et .gpSave réussis sans recharger',
+    moved.preview.image && moved.preview.sound && moved.results.length === 2 && moved.results.every(r => r.ok) && downloaded.length === 2,
+    JSON.stringify({...moved, downloaded}));
+  await run(a, `location.hash='#/info-eval';await until(()=>document.querySelector('#evalName'));return 1;`);
+
   // Saisie à l'étape 1 puis départ par le menu (page hors parcours).
   const left = JSON.parse(await run(a, `const i=await until(()=>document.querySelector('#evalName'));setInput(i,'Nom via menu');await sleep(50);
     document.querySelector('a[href="#/sauvegarde"]').click();await until(()=>location.hash.includes('sauvegarde'));await sleep(200);
@@ -345,7 +410,7 @@ async function scenarios(browser, base, missing, check, profile) {
   const invalid = JSON.parse(await run(a, `document.querySelector('input[name=import-mode][value=consult]').click();await sleep(100);
     document.querySelector('.gp-dialog__footer .gp-btn--primary').click();
     // Fenêtre de protection : « Remplacer sans télécharger », pour aller jusqu'à la lecture du fichier.
-    const overwrite=await until(()=>document.querySelector('mat-dialog-container .gp-btn--danger-outline'),3000).catch(()=>null);
+    const overwrite=await until(()=>document.querySelector('mat-dialog-container .gp-btn--danger-outline'),10000).catch(()=>null);
     if(overwrite){ overwrite.click(); }
     const alert=await until(()=>document.querySelector('[role=alert]')?.textContent.trim(),8000).catch(()=>'');
     return JSON.stringify({alert,dialogAsked:!!overwrite,name:working()?.nomEval});`));

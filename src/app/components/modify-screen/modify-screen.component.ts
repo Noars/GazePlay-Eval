@@ -27,7 +27,7 @@ import {SaveService} from '../../services/save/save.service';
 import {ConfigStimuliComponent} from '../config-stimuli/config-stimuli.component';
 import {AutoSaveService} from '../../services/auto-save/auto-save.service';
 import {FlashService} from '../../services/flash-message/flash.service';
-import {MediaLibraryService, MediaType} from '../../core/media/media-library.service';
+import {MediaLibraryService, MediaType, StoredChosenMedia} from '../../core/media/media-library.service';
 import {MediaValidationService} from '../../core/media/media-validation.service';
 import {isSupportedMediaName, mediaAccept, mediaFormatsLabel} from '../../core/media/media-formats';
 import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
@@ -330,26 +330,27 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       const previousRef = this.screenToModify.values[8] || this.screenToModify.values[4];
       const mediaType = this.getInstructionMediaType();
       if (!await this.isAccepted(file, mediaType)) return;
-      let id: string;
+      let stored: StoredChosenMedia;
       try {
-        id = await this.storeOrReplace(file, mediaType, previousRef);
+        stored = await this.media.storeChosen(file, mediaType, previousRef);
       } catch (error) {
         console.error('Enregistrement du média impossible :', error);
         this.flashService.show('error', this.i18n.t('editor.error.fileSave', {name: file.name}));
         return;
       }
 
-      if (previousRef && previousRef !== id) {
+      if (previousRef && previousRef !== stored.id) {
         this.mediaJournal.push({kind: 'release', ref: previousRef, type: mediaType});
       }
 
-      this.screenToModify.values[4] = file.name;
-      this.screenToModify.values[5] = file;
-      this.screenToModify.values[8] = id;
+      // Copie gardée par le navigateur, et non le fichier choisi (lien vers le disque).
+      this.screenToModify.values[4] = stored.fileName;
+      this.screenToModify.values[5] = stored.file;
+      this.screenToModify.values[8] = stored.id;
       this.haveInstructionFile = true;
-      this.nameFile = file.name;
-      this.setInstructionPreview(URL.createObjectURL(file));
-      this.getFileDuration(file);
+      this.nameFile = stored.fileName;
+      this.setInstructionPreview(URL.createObjectURL(stored.file));
+      this.getFileDuration(stored.file);
 
       if (!(event instanceof File) && event.target instanceof HTMLInputElement) {
         event.target.value = '';
@@ -365,25 +366,26 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     if (file && this.screenToModify.type === stimuliScreenConstModel) {
       const previousRef = this.screenToModify.values[13] || this.screenToModify.values[10];
       if (!await this.isAccepted(file, 'sound')) return;
-      let id: string;
+      let stored: StoredChosenMedia;
       try {
-        id = await this.storeOrReplace(file, 'sound', previousRef);
+        stored = await this.media.storeChosen(file, 'sound', previousRef);
       } catch (error) {
         console.error('Enregistrement du son impossible :', error);
         this.flashService.show('error', this.i18n.t('editor.error.soundSave', {name: file.name}));
         return;
       }
 
-      if (previousRef && previousRef !== id) {
+      if (previousRef && previousRef !== stored.id) {
         this.mediaJournal.push({kind: 'release', ref: previousRef, type: 'sound'});
       }
 
-      this.screenToModify.values[10] = file.name;
-      this.screenToModify.values[11] = file;
-      this.screenToModify.values[13] = id;
+      // Copie gardée par le navigateur, et non le fichier choisi (lien vers le disque).
+      this.screenToModify.values[10] = stored.fileName;
+      this.screenToModify.values[11] = stored.file;
+      this.screenToModify.values[13] = stored.id;
       this.haveStimuliSoundFile = true;
-      this.nameFile = file.name;
-      this.setStimuliPreview(URL.createObjectURL(file));
+      this.nameFile = stored.fileName;
+      this.setStimuliPreview(URL.createObjectURL(stored.file));
       this.typeFile = "Son";
 
       if (!(event instanceof File) && event.target instanceof HTMLInputElement) {
@@ -404,19 +406,6 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
   /** Média déjà présent (sauvegarde, import) dans un format non lu par GazePlay-Learning. */
   isUnsupportedMedia(fileName: string | undefined, type: MediaType): boolean {
     return !!fileName && !isSupportedMediaName(fileName, type);
-  }
-
-  /**
-   * Enregistre un fichier choisi par l'utilisateur. S'il porte le même identifiant que le
-   * média actuel, son contenu est remplacé sans ajouter de référence.
-   */
-  private async storeOrReplace(file: File, type: MediaType, previousRef: string | undefined): Promise<string> {
-    const sameId = this.media.idFor(file.name);
-    if (previousRef === sameId) {
-      await this.media.replaceContent(sameId, file, type);
-      return sameId;
-    }
-    return this.media.store(file, type);
   }
 
   async checkInstructionFileExist(): Promise<boolean> {

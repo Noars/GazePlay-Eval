@@ -1,7 +1,7 @@
 import {Component, inject, OnInit} from '@angular/core';
 import {Router} from '@angular/router';
 import {SaveService} from '../../services/save/save.service';
-import {DownloadService} from '../../services/download/download.service';
+import {DownloadService, MediaReadError} from '../../services/download/download.service';
 import {FlashService} from '../../services/flash-message/flash.service';
 import {
   instructionScreenConstModel,
@@ -9,7 +9,7 @@ import {
   stimuliScreenConstModel,
   transitionScreenConstModel
 } from '../../shared/screenModel';
-import {I18nService} from '../../core/i18n/i18n.service';
+import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {findUnsupportedMedia, UnsupportedMedia} from '../../core/media/media-formats';
 import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
@@ -102,7 +102,7 @@ export class DownloadEvalComponent implements OnInit {
       this.flashService.show('success', this.i18n.t('download.export.success'));
     } catch (error) {
       console.error('Export impossible :', error);
-      this.flashService.show('error', this.i18n.t('download.export.error'));
+      this.flashService.show('error', this.errorMessage(error, 'download.export.error', 'download.export.mediaError'));
     } finally {
       this.busy = null;
     }
@@ -135,19 +135,32 @@ export class DownloadEvalComponent implements OnInit {
     if (this.busy) return;
     this.busy = 'download';
     try {
-      const ok = await this.downloadService.generateSlotZip({
+      await this.downloadService.generateSlotZipOrThrow({
         ...this.saveService.dataAuto,
         createdAt: new Date().toISOString(),
         version: 1
       });
-      if (ok === false) {
-        this.flashService.show('error', this.i18n.t('download.backup.error'));
-      } else {
-        this.flashService.show('success', this.i18n.t('download.backup.success'));
-      }
+      this.flashService.show('success', this.i18n.t('download.backup.success'));
+    } catch (error) {
+      console.error('Téléchargement du .gpSave impossible :', error);
+      this.flashService.show('error', this.errorMessage(error, 'download.backup.error', 'download.backup.mediaError'));
     } finally {
       this.busy = null;
     }
+  }
+
+  /**
+   * Message d'échec d'un téléchargement : nomme le fichier et l'écran quand un média n'a pas
+   * pu être lu, sinon message général.
+   */
+  private errorMessage(error: unknown, generalKey: TranslationKey, mediaKey: TranslationKey): string {
+    if (!(error instanceof MediaReadError)) return this.i18n.t(generalKey);
+    const screen = error.screenName
+      || (error.screenNumber ? this.i18n.t('download.check.fallbackName', {n: error.screenNumber}) : '');
+    return this.i18n.t(mediaKey, {
+      name: error.fileName,
+      screen: this.i18n.t('download.check.label', {name: screen}),
+    });
   }
 
   backToCreateEval(){

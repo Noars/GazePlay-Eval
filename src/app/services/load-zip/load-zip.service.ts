@@ -11,6 +11,7 @@ import {FormatTypeConfig} from '../../shared/dataBaseConfig';
 import {IndexedDBService} from '../indexedDB/indexed-db.service';
 import {saveModelDefault} from '../../shared/saveModel';
 import {normalizeStimuliCells} from '../../shared/stimuli-cells';
+import {sameContent} from '../../core/media/same-content';
 
 /** Archive qui ne contient pas d'évaluation lisible (rien n'est importé). */
 export class InvalidEvaluationArchiveError extends Error {
@@ -347,14 +348,3 @@ export class LoadZipService {
   }
 }
 
-/** Vrai si les deux fichiers ont exactement le même contenu. */
-async function sameContent(a: Blob | null | undefined, b: Blob): Promise<boolean> {
-  if (!(a instanceof Blob) || a.size !== b.size) return false;
-  const [left, right] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
-  const x = new Uint8Array(left);
-  const y = new Uint8Array(right);
-  for (let i = 0; i < x.length; i++) {
-    if (x[i] !== y[i]) return false;
-  }
-  return true;
-}

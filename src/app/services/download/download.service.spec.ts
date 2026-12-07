@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { DownloadService } from './download.service';
+import { DownloadService, MediaReadError } from './download.service';
 import JSZip from 'jszip';
 import FileSaver from 'file-saver';
 import { IndexedDBService } from '../indexedDB/indexed-db.service';
@@ -688,5 +688,117 @@ describe('DownloadService', () => {
     };
     await service.generateSlotZip(saveData);
     expect(zipFileSpy).toHaveBeenCalledWith('Full/images/img.png', expect.anything());
+  });
+  // ─── Médias illisibles (fichier déplacé sur le disque) ───────────────────
+
+  /** Type marqueur : la lecture d'un tel fichier échoue, comme celle d'un fichier déplacé. */
+  const DEAD = 'x-test/illisible';
+  const deadFile = (name: string) => new File(['ancien'], name, { type: DEAD });
+
+  /** Contenu (texte) écrit dans l'archive pour ce chemin, ou `undefined`. */
+  const written = (path: string): string | undefined => {
+    const call = zipFileSpy.mock.calls.find(c => c[0] === path);
+    return call ? new TextDecoder().decode(call[1] as ArrayBuffer) : undefined;
+  };
+
+  beforeEach(() => {
+    const read = Blob.prototype.arrayBuffer;
+    vi.spyOn(Blob.prototype, 'arrayBuffer').mockImplementation(function (this: Blob) {
+      return this.type === DEAD
+        ? Promise.reject(new DOMException('The operation was aborted.', 'AbortError'))
+        : read.call(this);
+    });
+  });
+
+  it('export .zip — média en mémoire illisible → copie du navigateur utilisée (instruction, case, son de l\'écran)', async () => {
+    const copies: Record<string, Blob> = {
+      'TestEval/consigne.mp3': new Blob(['copie consigne']),
+      'TestEval/chat.png': new Blob(['copie chat']),
+      'TestEval/miaou.mp3': new Blob(['copie miaou']),
+      'TestEval/ecran.mp3': new Blob(['copie ecran']),
+    };
+    idbSpy.getFile.mockImplementation((id: string) => copies[id]
+      ? Promise.resolve(makeIdbEntry(id, copies[id], 'sound'))
+      : Promise.reject(new Error('not found')));
+    const ss = makeSaveService([
+      makeInstructionScreen('Son', 'consigne.mp3', deadFile('consigne.mp3'), 'TestEval/consigne.mp3'),
+      makeStimuliScreen({
+        soundName: 'ecran.mp3', soundBlob: deadFile('ecran.mp3'), soundId: 'TestEval/ecran.mp3',
+        stimuliList: { 0: { imageName: 'chat.png', imageFile: deadFile('chat.png'), imageId: 'TestEval/chat.png',
+          soundName: 'miaou.mp3', soundFile: deadFile('miaou.mp3'), soundId: 'TestEval/miaou.mp3',
+          goodAnswer: true, visible: true } }
+      })
+    ]);
+
+    await service.generateEvalZip(ss);
+
+    expect(written('TestEval/audio/consigne.mp3')).toBe('copie consigne');
+    expect(written('TestEval/images/chat.png')).toBe('copie chat');
+    expect(written('TestEval/audio/miaou.mp3')).toBe('copie miaou');
+    expect(written('TestEval/audio/ecran.mp3')).toBe('copie ecran');
+    expect(FileSaver.saveAs).toHaveBeenCalledWith(expect.any(Blob), 'TestEval-gazeplayEval.zip');
+  });
+
+  it('export .zip — média illisible et sans copie → MediaReadError avec le fichier et l\'écran, rien n\'est téléchargé', async () => {
+    const ss = makeSaveService([
+      makeTransitionScreen(),
+      { ...makeStimuliScreen({ stimuliList: { 0: { imageName: 'chat.png', imageFile: deadFile('chat.png'),
+        imageId: 'TestEval/chat.png', soundName: '', soundId: '', goodAnswer: false, visible: true } } }), name: 'Grille' }
+    ]);
+
+    const error = await service.generateEvalZip(ss).catch(e => e);
+
+    expect(error).toBeInstanceOf(MediaReadError);
+    expect(error.fileName).toBe('chat.png');
+    expect(error.screenNumber).toBe(2);
+    expect(error.screenName).toBe('Grille');
+    expect(FileSaver.saveAs).not.toHaveBeenCalled();
+  });
+
+  it('export .zip — copie du navigateur illisible aussi → MediaReadError', async () => {
+    idbSpy.getFile.mockReturnValue(Promise.resolve(makeIdbEntry('TestEval/son.mp3', deadFile('son.mp3'), 'sound')));
+    const ss = makeSaveService([makeInstructionScreen('Son', 'son.mp3', undefined, 'TestEval/son.mp3')]);
+
+    const error = await service.generateEvalZip(ss).catch(e => e);
+
+    expect(error).toBeInstanceOf(MediaReadError);
+    expect(error.fileName).toBe('son.mp3');
+    expect(error.screenNumber).toBe(1);
+  });
+
+  it('export .zip — média absent partout (ni mémoire ni copie) → omis sans erreur, comme avant', async () => {
+    const ss = makeSaveService([makeInstructionScreen('Image', 'absent.png', undefined, 'TestEval/absent.png')]);
+
+    await service.generateEvalZip(ss);
+
+    expect(written('TestEval/images/absent.png')).toBeUndefined();
+    expect(FileSaver.saveAs).toHaveBeenCalled();
+  });
+
+  it('.gpSave — média en mémoire illisible → copie du navigateur utilisée', async () => {
+    idbSpy.getFile.mockReturnValue(Promise.resolve(makeIdbEntry('Full/chat.png', new Blob(['copie chat']), 'image')));
+    const saveData = {
+      ...saveModelDefault, nomEval: 'Full',
+      listScreens: [makeStimuliScreen({ stimuliList: { 0: { imageName: 'chat.png', imageFile: deadFile('chat.png'),
+        imageId: 'Full/chat.png', soundName: '', soundId: '', goodAnswer: false, visible: true } } })]
+    };
+
+    expect(await service.generateSlotZip(saveData)).toBe(true);
+    expect(written('Full/images/chat.png')).toBe('copie chat');
+  });
+
+  it('.gpSave — média illisible et sans copie → generateSlotZipOrThrow rejette (MediaReadError), generateSlotZip renvoie false', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const saveData = {
+      ...saveModelDefault, nomEval: 'Full',
+      listScreens: [makeInstructionScreen('Image', 'photo.png', deadFile('photo.png'), 'Full/photo.png')]
+    };
+
+    const error = await service.generateSlotZipOrThrow(saveData).catch(e => e);
+    expect(error).toBeInstanceOf(MediaReadError);
+    expect(error.fileName).toBe('photo.png');
+    expect(error.screenNumber).toBe(1);
+    expect(await service.generateSlotZip(saveData)).toBe(false);
+    expect(FileSaver.saveAs).not.toHaveBeenCalled();
   });
 });

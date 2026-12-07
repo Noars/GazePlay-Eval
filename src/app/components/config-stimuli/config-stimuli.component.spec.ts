@@ -320,15 +320,32 @@ describe('ConfigStimuliComponent', () => {
 
   // ─── Ajout / remplacement ─────────────────────────────────────────────────
 
-  it('getImageFile — nouveau fichier → enregistré sous "<eval>/<nom>"', async () => {
+  it('getImageFile — nouveau fichier → enregistré sous "<eval>/<nom>", la case garde la copie du navigateur', async () => {
     const file = new File(['img'], 'photo.png', {type: 'image/png'});
+    const copy = new File(['img'], 'photo.png', {type: 'image/png'});
+    idbServiceSpy.getFile.mockImplementation((id: string) => id === 'TestProject/photo.png'
+      ? Promise.resolve({id, file: copy, type: 'image', lastEdit: new Date(), refCount: 1})
+      : Promise.reject(new Error('not found')));
 
     await component.getImageFile(file);
 
     expect(idbServiceSpy.addFile).toHaveBeenCalledWith('TestProject/photo.png', file, 'image');
     expect(component.data.screen[0].imageName).toBe('photo.png');
     expect(component.data.screen[0].imageId).toBe('TestProject/photo.png');
-    expect(component.data.screen[0].imageFile).toBe(file);
+    // Le fichier choisi n'est qu'un lien vers le disque (illisible s'il est déplacé ensuite).
+    expect(component.data.screen[0].imageFile).toBe(copy);
+    expect(URL.createObjectURL).toHaveBeenLastCalledWith(copy);
+  });
+
+  it('getSoundFile — la case garde la copie du navigateur, et non le fichier choisi', async () => {
+    const copy = new File(['snd'], 'son.mp3', {type: 'audio/mpeg'});
+    idbServiceSpy.getFile.mockImplementation((id: string) => id === 'TestProject/son.mp3'
+      ? Promise.resolve({id, file: copy, type: 'sound', lastEdit: new Date(), refCount: 1})
+      : Promise.reject(new Error('not found')));
+
+    await component.getSoundFile(new File(['snd'], 'son.mp3', {type: 'audio/mpeg'}));
+
+    expect(component.data.screen[0].soundFile).toBe(copy);
   });
 
   it('getImageFile — accepte aussi un événement de champ fichier', async () => {
@@ -341,12 +358,32 @@ describe('ConfigStimuliComponent', () => {
     expect(input.value).toBe('');
   });
 
-  it('getImageFile — fichier déjà présent → une référence ajoutée', async () => {
+  it('getImageFile — même nom et même contenu déjà présents → une référence ajoutée', async () => {
     idbServiceSpy.addFile.mockReturnValue(Promise.reject(new Error('exists')));
+    idbServiceSpy.getFile.mockReturnValue(Promise.resolve({
+      id: 'TestProject/photo.png', file: new File(['img'], 'photo.png'), type: 'image', lastEdit: new Date(), refCount: 1
+    }));
 
     await component.getImageFile(new File(['img'], 'photo.png'));
 
     expect(idbServiceSpy.incrementRef).toHaveBeenCalledWith('TestProject/photo.png');
+    expect(component.data.screen[0].imageName).toBe('photo.png');
+  });
+
+  it('getImageFile — même nom mais autre contenu déjà présent → enregistré sous « photo-1.png »', async () => {
+    idbServiceSpy.addFile.mockImplementation((id: string) => id === 'TestProject/photo.png'
+      ? Promise.reject(new Error('exists')) : Promise.resolve());
+    idbServiceSpy.getFile.mockImplementation((id: string) => Promise.resolve(id === 'TestProject/photo.png'
+      ? {id, file: new File(['ancienne'], 'photo.png'), type: 'image' as const, lastEdit: new Date(), refCount: 1}
+      : {id, file: new File(['nouvelle'], 'photo-1.png'), type: 'image' as const, lastEdit: new Date(), refCount: 1}));
+
+    await component.getImageFile(new File(['nouvelle'], 'photo.png'));
+
+    expect(idbServiceSpy.incrementRef).not.toHaveBeenCalled();
+    expect(idbServiceSpy.updateFile).not.toHaveBeenCalled();
+    expect(component.data.screen[0].imageName).toBe('photo-1.png');
+    expect(component.data.screen[0].imageId).toBe('TestProject/photo-1.png');
+    expect(await component.data.screen[0].imageFile!.text()).toBe('nouvelle');
   });
 
   it('getImageFile — remplace une image → l\'ancienne est libérée', async () => {

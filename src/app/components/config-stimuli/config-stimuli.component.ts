@@ -7,7 +7,7 @@ import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.comp
 import {CropImageComponent} from '../crop-image/crop-image.component';
 import {AutoSaveService} from '../../services/auto-save/auto-save.service';
 import {FlashService} from '../../services/flash-message/flash.service';
-import {MediaLibraryService, MediaType} from '../../core/media/media-library.service';
+import {MediaLibraryService, MediaType, StoredChosenMedia} from '../../core/media/media-library.service';
 import {MediaValidationService} from '../../core/media/media-validation.service';
 import {isSupportedMediaName, mediaAccept, mediaFormatsLabel} from '../../core/media/media-formats';
 import {FilePickerComponent} from '../../shared/ui/file-picker/file-picker.component';
@@ -285,28 +285,23 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
     const hadMedia = cellHasMedia(cell);
     this.busy = type;
     try {
-      // Même fichier choisi à nouveau pour cette case : on remplace son contenu sans
-      // ajouter de référence (sinon le compteur augmenterait à chaque nouvelle sélection).
-      const sameId = this.media.idFor(file.name);
-      let id: string;
-      if (previousRef === sameId) {
-        await this.media.replaceContent(sameId, file, type);
-        id = sameId;
-      } else {
-        id = await this.media.store(file, type);
-      }
+      // Même fichier choisi à nouveau pour cette case : son contenu est remplacé sans ajouter
+      // de référence. La case garde la copie du navigateur, et non le fichier choisi (lien
+      // vers le disque, illisible si le fichier est ensuite déplacé).
+      const stored: StoredChosenMedia = await this.media.storeChosen(file, type, previousRef);
+      const id = stored.id;
       if (type === 'image') {
-        cell.imageName = file.name;
+        cell.imageName = stored.fileName;
         cell.imageId = id;
-        cell.imageFile = file;
+        cell.imageFile = stored.file;
         this.missingImage = false;
-        this.setImagePreview(file);
+        this.setImagePreview(stored.file);
       } else {
-        cell.soundName = file.name;
+        cell.soundName = stored.fileName;
         cell.soundId = id;
-        cell.soundFile = file;
+        cell.soundFile = stored.file;
         this.missingSound = false;
-        this.setSoundPreview(file);
+        this.setSoundPreview(stored.file);
       }
       // Premier média d'une case vide : elle devient affichée. Une case qui avait déjà
       // un média garde son affichage.

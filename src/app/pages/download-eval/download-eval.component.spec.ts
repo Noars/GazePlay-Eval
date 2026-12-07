@@ -2,7 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
 import {DownloadEvalComponent} from './download-eval.component';
 import {SaveService} from '../../services/save/save.service';
-import {DownloadService} from '../../services/download/download.service';
+import {DownloadService, MediaReadError} from '../../services/download/download.service';
 import {FlashService} from '../../services/flash-message/flash.service';
 import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
 import type {Mocked} from 'vitest';
@@ -24,7 +24,7 @@ describe('DownloadEvalComponent', () => {
   }
 
   beforeEach(async () => {
-    downloadSpy = createSpyObj('DownloadService', ['generateEvalZip', 'generateSlotZip']);
+    downloadSpy = createSpyObj('DownloadService', ['generateEvalZip', 'generateSlotZipOrThrow']);
     saveSpy = createSpyObj('SaveService', ['getEvalName']);
     saveSpy.dataAuto = {
       nomEval: 'Couleurs', format: 'Csv&Xlsx', infoParticipant: ['Nom', ' '],
@@ -38,7 +38,7 @@ describe('DownloadEvalComponent', () => {
     confirmSpy.confirm.mockReturnValue(Promise.resolve(true));
 
     downloadSpy.generateEvalZip.mockReturnValue(Promise.resolve());
-    downloadSpy.generateSlotZip.mockReturnValue(Promise.resolve(true));
+    downloadSpy.generateSlotZipOrThrow.mockReturnValue(Promise.resolve());
     routerSpy.navigate.mockReturnValue(Promise.resolve(true));
 
     await TestBed.configureTestingModule({
@@ -67,19 +67,48 @@ describe('DownloadEvalComponent', () => {
     expect(component.participantFields).toStrictEqual(['Nom']);
   });
 
-  it('goDownload → generateSlotZip avec createdAt et version, puis message de succès', async () => {
+  it('goDownload → generateSlotZipOrThrow avec createdAt et version, puis message de succès', async () => {
     await component.goDownload();
-    expect(downloadSpy.generateSlotZip).toHaveBeenCalledExactlyOnceWith(
+    expect(downloadSpy.generateSlotZipOrThrow).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({nomEval: 'Couleurs', createdAt: expect.any(String), version: 1})
     );
     expect(flashSpy.show).toHaveBeenCalledWith('success', expect.any(String));
     expect(component.busy).toBeNull();
   });
 
-  it('goDownload — échec signalé → message d\'erreur', async () => {
-    downloadSpy.generateSlotZip.mockReturnValue(Promise.resolve(false));
+  it('goDownload — échec → message d\'erreur général et boutons réactivés', async () => {
+    downloadSpy.generateSlotZipOrThrow.mockReturnValue(Promise.reject(new Error('quota')));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await component.goDownload();
-    expect(flashSpy.show).toHaveBeenCalledWith('error', expect.any(String));
+    expect(flashSpy.show).toHaveBeenCalledWith('error', 'Le téléchargement du fichier .gpSave a échoué.');
+    expect(component.busy).toBeNull();
+  });
+
+  it('goDownload — média illisible → message qui nomme le fichier et l\'écran', async () => {
+    const error = new MediaReadError('miaou.mp3', new Error('AbortError'));
+    error.screenNumber = 3;
+    error.screenName = 'Grille';
+    downloadSpy.generateSlotZipOrThrow.mockReturnValue(Promise.reject(error));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await component.goDownload();
+
+    expect(flashSpy.show).toHaveBeenCalledWith('error',
+      'Le téléchargement du fichier .gpSave a échoué : le fichier « miaou.mp3 » de l\'écran « Grille » n\'a pas pu être lu. Choisissez-le à nouveau dans cet écran, puis réessayez.');
+  });
+
+  it('goExport — média illisible d\'un écran sans nom → message avec le numéro de l\'écran', async () => {
+    const error = new MediaReadError('chat.png', new Error('AbortError'));
+    error.screenNumber = 2;
+    error.screenName = '';
+    downloadSpy.generateEvalZip.mockReturnValue(Promise.reject(error));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await component.goExport();
+
+    expect(flashSpy.show).toHaveBeenCalledWith('error',
+      'L\'export a échoué : le fichier « chat.png » de l\'écran « Écran 2 » n\'a pas pu être lu. Choisissez-le à nouveau dans cet écran, puis réessayez.');
+    expect(component.busy).toBeNull();
   });
 
   it('goExport → generateEvalZip avec le SaveService', async () => {
@@ -173,7 +202,7 @@ describe('DownloadEvalComponent', () => {
     await component.goDownload();
 
     expect(confirmSpy.confirm).not.toHaveBeenCalled();
-    expect(downloadSpy.generateSlotZip).toHaveBeenCalledTimes(1);
+    expect(downloadSpy.generateSlotZipOrThrow).toHaveBeenCalledTimes(1);
   });
 
   it('sans média incompatible → export .zip direct, sans confirmation', async () => {

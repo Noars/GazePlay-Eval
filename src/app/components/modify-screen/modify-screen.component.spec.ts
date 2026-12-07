@@ -337,6 +337,10 @@ describe('ModifyScreenComponent', () => {
   it('getInstructionFile — image sélectionnée → addFile + mise à jour des valeurs + haveInstructionFile true', async () => {
     createComponent(makeInstruction('Image'));
     await fixture.whenStable();
+    const copy = new File(['img'], 'photo.png', { type: 'image/png' });
+    idbSpy.getFile.mockImplementation((id: string) => id === 'TestProject/photo.png'
+      ? Promise.resolve({ id, file: copy, type: 'image', lastEdit: new Date(), refCount: 1 })
+      : Promise.reject(new Error('introuvable')));
 
     const file = new File(['img'], 'photo.png', { type: 'image/png' });
     const event = { target: { files: [file], value: '' } } as unknown as Event;
@@ -345,7 +349,8 @@ describe('ModifyScreenComponent', () => {
 
     expect(idbSpy.addFile).toHaveBeenCalledWith('TestProject/photo.png', file, 'image');
     expect(component.screenToModify.values[4]).toBe('photo.png');
-    expect(component.screenToModify.values[5]).toBe(file);
+    // Copie gardée par le navigateur, et non le fichier choisi (lien vers le disque).
+    expect(component.screenToModify.values[5]).toBe(copy);
     expect(component.screenToModify.values[8]).toBe('TestProject/photo.png');
     expect(component.haveInstructionFile).toBe(true);
     expect(component.nameFile).toBe('photo.png');
@@ -375,10 +380,12 @@ describe('ModifyScreenComponent', () => {
     expect(idbSpy.addFile).toHaveBeenCalledWith('TestProject/son.mp3', file, 'sound');
   });
 
-  it('getInstructionFile — addFile échoue (déjà présent) → incrementRef appelé en fallback', async () => {
+  it('getInstructionFile — même nom et même contenu déjà présents → incrementRef', async () => {
     createComponent(makeInstruction('Image'));
     await fixture.whenStable();
     idbSpy.addFile.mockReturnValue(Promise.reject(new Error('exists')));
+    idbSpy.getFile.mockReturnValue(Promise.resolve({
+      id: 'TestProject/photo.png', file: new File(['img'], 'photo.png'), type: 'image', lastEdit: new Date(), refCount: 1 }));
 
     const file = new File(['img'], 'photo.png', { type: 'image/png' });
     const event = { target: { files: [file], value: '' } } as unknown as Event;
@@ -472,21 +479,29 @@ describe('ModifyScreenComponent', () => {
     const file = new File(['snd'], 'son.mp3', { type: 'audio/mp3' });
     const event = { target: { files: [file], value: '' } } as unknown as Event;
 
+    const copy = new File(['snd'], 'son.mp3', { type: 'audio/mp3' });
+    idbSpy.getFile.mockImplementation((id: string) => id === 'TestProject/son.mp3'
+      ? Promise.resolve({ id, file: copy, type: 'sound', lastEdit: new Date(), refCount: 1 })
+      : Promise.reject(new Error('introuvable')));
+
     await component.getStimuliSoundFile(event);
 
     expect(idbSpy.addFile).toHaveBeenCalledWith('TestProject/son.mp3', file, 'sound');
     expect(component.screenToModify.values[10]).toBe('son.mp3');
-    expect(component.screenToModify.values[11]).toBe(file);
+    // Copie gardée par le navigateur, et non le fichier choisi (lien vers le disque).
+    expect(component.screenToModify.values[11]).toBe(copy);
     expect(component.screenToModify.values[13]).toBe('TestProject/son.mp3');
     expect(component.haveStimuliSoundFile).toBe(true);
     expect(component.typeFile).toBe('Son');
     expect(component.nameFile).toBe('son.mp3');
   });
 
-  it('getStimuliSoundFile — addFile échoue (déjà présent) → incrementRef appelé en fallback', async () => {
+  it('getStimuliSoundFile — même nom et même contenu déjà présents → incrementRef', async () => {
     createComponent(makeStimuli());
     await fixture.whenStable();
     idbSpy.addFile.mockReturnValue(Promise.reject(new Error('exists')));
+    idbSpy.getFile.mockReturnValue(Promise.resolve({
+      id: 'TestProject/son.mp3', file: new File(['snd'], 'son.mp3'), type: 'sound', lastEdit: new Date(), refCount: 1 }));
 
     const file = new File(['snd'], 'son.mp3', { type: 'audio/mp3' });
     const event = { target: { files: [file], value: '' } } as unknown as Event;
@@ -495,6 +510,23 @@ describe('ModifyScreenComponent', () => {
 
     expect(idbSpy.incrementRef).toHaveBeenCalledWith('TestProject/son.mp3');
     expect(idbSpy.updateFile).not.toHaveBeenCalled();
+  });
+
+  it('getStimuliSoundFile — même nom mais autre contenu déjà présent → enregistré sous « son-1.mp3 »', async () => {
+    createComponent(makeStimuli());
+    await fixture.whenStable();
+    idbSpy.addFile.mockImplementation((id: string) => id === 'TestProject/son.mp3'
+      ? Promise.reject(new Error('exists')) : Promise.resolve());
+    idbSpy.getFile.mockImplementation((id: string) => Promise.resolve(id === 'TestProject/son.mp3'
+      ? { id, file: new File(['ancien'], 'son.mp3'), type: 'sound' as const, lastEdit: new Date(), refCount: 1 }
+      : { id, file: new File(['nouveau'], 'son-1.mp3'), type: 'sound' as const, lastEdit: new Date(), refCount: 1 }));
+
+    await component.getStimuliSoundFile(new File(['nouveau'], 'son.mp3', { type: 'audio/mpeg' }));
+
+    expect(idbSpy.incrementRef).not.toHaveBeenCalled();
+    expect(component.screenToModify.values[10]).toBe('son-1.mp3');
+    expect(component.screenToModify.values[13]).toBe('TestProject/son-1.mp3');
+    expect(component.nameFile).toBe('son-1.mp3');
   });
 
   it('getStimuliSoundFile — aucun fichier → haveStimuliSoundFile false, rien ajouté', async () => {

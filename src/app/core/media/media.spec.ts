@@ -160,14 +160,110 @@ describe('MediaLibraryService', () => {
 
   it('store → nouveau fichier enregistré sous "<eval>/<nom>"', async () => {
     const f = new File(['x'], 'chat.png');
-    expect(await service.store(f, 'image')).toBe('Eval/chat.png');
+    expect(await service.store(f, 'image')).toStrictEqual({fileName: 'chat.png', id: 'Eval/chat.png'});
     expect(idbSpy.addFile).toHaveBeenCalledWith('Eval/chat.png', f, 'image');
   });
 
-  it('store → fichier déjà présent → une référence de plus', async () => {
+  it('store → même nom et même contenu déjà présents → une référence de plus', async () => {
     idbSpy.addFile.mockReturnValue(Promise.reject(new Error('existe')));
-    await service.store(new File(['x'], 'chat.png'), 'image');
+    idbSpy.getFile.mockReturnValue(Promise.resolve(entry('Eval/chat.png', 'image', 1, new File(['x'], 'chat.png'))));
+
+    expect(await service.store(new File(['x'], 'chat.png'), 'image')).toStrictEqual({fileName: 'chat.png', id: 'Eval/chat.png'});
     expect(idbSpy.incrementRef).toHaveBeenCalledWith('Eval/chat.png');
+  });
+
+  it('store → même nom mais autre contenu → enregistré sous une variante, l\'existant n\'est pas touché', async () => {
+    const stored = new Map<string, Blob>([['Eval/chat.png', new File(['ancien'], 'chat.png')]]);
+    idbSpy.addFile.mockImplementation((id: string, blob: Blob) => {
+      if (stored.has(id)) return Promise.reject(new Error('existe'));
+      stored.set(id, blob);
+      return Promise.resolve();
+    });
+    idbSpy.getFile.mockImplementation((id: string) => stored.has(id)
+      ? Promise.resolve(entry(id, 'image', 1, stored.get(id)))
+      : Promise.reject(new Error('introuvable')));
+
+    const result = await service.store(new File(['nouveau'], 'chat.png', {type: 'image/png'}), 'image');
+
+    expect(result).toStrictEqual({fileName: 'chat-1.png', id: 'Eval/chat-1.png'});
+    expect((stored.get('Eval/chat-1.png') as File).name).toBe('chat-1.png');
+    expect(await stored.get('Eval/chat-1.png')!.text()).toBe('nouveau');
+    expect(await stored.get('Eval/chat.png')!.text()).toBe('ancien');
+    expect(idbSpy.incrementRef).not.toHaveBeenCalled();
+    expect(idbSpy.updateFile).not.toHaveBeenCalled();
+  });
+
+  it('store → même nom, autre type de média → variante (jamais de référence vers un autre type)', async () => {
+    idbSpy.addFile.mockImplementation((id: string) => id === 'Eval/x.png' ? Promise.reject(new Error('existe')) : Promise.resolve());
+    idbSpy.getFile.mockReturnValue(Promise.resolve(entry('Eval/x.png', 'sound', 1, new File(['x'], 'x.png'))));
+
+    expect((await service.store(new File(['x'], 'x.png'), 'image')).id).toBe('Eval/x-1.png');
+  });
+
+  it('store → écriture refusée alors que le nom est libre → l\'erreur est transmise', async () => {
+    idbSpy.addFile.mockReturnValue(Promise.reject(new Error('quota dépassé')));
+
+    await expect(service.store(new File(['x'], 'chat.png'), 'image')).rejects.toThrow('quota dépassé');
+    expect(idbSpy.incrementRef).not.toHaveBeenCalled();
+  });
+
+  it('storeChosen → renvoie la copie enregistrée dans le navigateur, et non le fichier choisi', async () => {
+    const chosen = new File(['img'], 'chat.png', {type: 'image/png'});
+    const copy = new File(['img'], 'chat.png', {type: 'image/png'});
+    idbSpy.getFile.mockImplementation((id: string) => id === 'Eval/chat.png'
+      ? Promise.resolve(entry(id, 'image', 1, copy))
+      : Promise.reject(new Error('introuvable')));
+    idbSpy.addFile.mockReturnValue(Promise.resolve());
+
+    const result = await service.storeChosen(chosen, 'image');
+
+    expect(result.file).toBe(copy);
+    expect(result.file).not.toBe(chosen);
+    expect(result).toMatchObject({fileName: 'chat.png', id: 'Eval/chat.png'});
+  });
+
+  it('storeChosen → copie relue sous forme de Blob → convertie en File au nom retenu', async () => {
+    idbSpy.getFile.mockReturnValue(Promise.resolve(entry('Eval/son.mp3', 'sound', 1, new Blob(['snd'], {type: 'audio/mpeg'}))));
+
+    const result = await service.storeChosen(new File(['snd'], 'son.mp3'), 'sound');
+
+    expect(result.file instanceof File).toBe(true);
+    expect(result.file.name).toBe('son.mp3');
+  });
+
+  it('storeChosen → même fichier choisi à nouveau pour le même emplacement → contenu remplacé, aucune référence ajoutée', async () => {
+    const chosen = new File(['v2'], 'a.png');
+    idbSpy.getFile.mockReturnValue(Promise.resolve(entry('Eval/a.png', 'image', 1, new File(['v2'], 'a.png'))));
+
+    const result = await service.storeChosen(chosen, 'image', 'Eval/a.png');
+
+    expect(idbSpy.updateFile).toHaveBeenCalledWith('Eval/a.png', chosen, 'image');
+    expect(idbSpy.addFile).not.toHaveBeenCalled();
+    expect(idbSpy.incrementRef).not.toHaveBeenCalled();
+    expect(result.id).toBe('Eval/a.png');
+  });
+
+  it('storeChosen → contenu identique au média actuel enregistré sous une variante → compteur inchangé', async () => {
+    // L'emplacement utilise déjà « a-1.png » ; « a.png » (autre contenu) est pris.
+    idbSpy.addFile.mockReturnValue(Promise.reject(new Error('existe')));
+    idbSpy.getFile.mockImplementation((id: string) => Promise.resolve(id === 'Eval/a.png'
+      ? entry(id, 'image', 1, new File(['autre'], 'a.png'))
+      : entry(id, 'image', 1, new File(['moi'], 'a-1.png'))));
+
+    const result = await service.storeChosen(new File(['moi'], 'a.png'), 'image', 'Eval/a-1.png');
+
+    expect(result.id).toBe('Eval/a-1.png');
+    expect(idbSpy.incrementRef).toHaveBeenCalledWith('Eval/a-1.png');
+    expect(idbSpy.releaseFile).toHaveBeenCalledWith('Eval/a-1.png');
+  });
+
+  it('storeChosen → relecture impossible → le fichier choisi est gardé', async () => {
+    const chosen = new File(['x'], 'chat.png');
+
+    const result = await service.storeChosen(chosen, 'image');
+
+    expect(result.file).toBe(chosen);
+    expect(result.id).toBe('Eval/chat.png');
   });
 
   it('storeAsNew → suffixe numérique jusqu\'à un identifiant libre', async () => {

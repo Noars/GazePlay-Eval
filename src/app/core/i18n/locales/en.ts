@@ -657,6 +657,8 @@ export const EN: Record<TranslationKey, string> = {
   'download.export.success': 'The .zip file for GazePlay-Learning has been generated.',
   'download.export.error': 'Export failed. Check that the assessment\'s media are still available, then try again.',
   'download.backup.error': 'Downloading the .gpSave file failed.',
+  'download.export.mediaError': 'Export failed: the file “{name}” in screen {screen} could not be read. Choose it again in that screen, then try again.',
+  'download.backup.mediaError': 'Downloading the .gpSave file failed: the file “{name}” in screen {screen} could not be read. Choose it again in that screen, then try again.',
   'download.backup.success': 'The .gpSave file has been generated.',
   'download.check.noScreens': 'The assessment contains no screens.',
   'download.check.noName': 'The assessment has no name: the files will be called “Nouvelle Evaluation”.',
