@@ -13,7 +13,7 @@ import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {findUnsupportedMedia, UnsupportedMedia} from '../../core/media/media-formats';
 import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
-import {cellHasMedia, countVisibleCells, isCellVisible} from '../../shared/stimuli-cells';
+import {cellHasMedia, countVisibleCells, isCellVisible, summarizeStimuliCells} from '../../shared/stimuli-cells';
 
 /** Point de vigilance affiché avant l'export (non bloquant). */
 export interface ExportCheck {
@@ -191,6 +191,11 @@ export class DownloadEvalComponent implements OnInit {
           checks.push({level: 'warning', message: this.i18n.t('download.check.noVisibleCell', {label})});
         } else if (!cells.some(cell => isCellVisible(cell) && cellHasMedia(cell))) {
           checks.push({level: 'warning', message: this.i18n.t('download.check.emptyCells', {label})});
+        } else {
+          const visibleEmpty = summarizeStimuliCells(values[12], values[0], values[1]).visibleEmpty;
+          if (visibleEmpty > 0) {
+            checks.push({level: 'warning', message: this.i18n.t('download.check.visibleEmptyCells', {label, count: visibleEmpty})});
+          }
         }
         if (values[9] && !values[10]) {
           checks.push({level: 'warning', message: this.i18n.t('download.check.noScreenSound', {label})});

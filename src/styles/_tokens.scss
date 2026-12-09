@@ -105,6 +105,7 @@
   --gp-cell: #ffffff;
   --gp-cell-border: #8e95ab;
   --gp-cell-placeholder: #f2f4fa;
+  --gp-cell-hatch: #9ea5ba;      // traits des cases non affichées (≈ 2,4:1 sur le fond des hachures)
 
   color-scheme: light;
 }
@@ -158,6 +159,7 @@
   --gp-cell: #1c2136;
   --gp-cell-border: #6f7898;
   --gp-cell-placeholder: #141829;
+  --gp-cell-hatch: #56607f;
 
   --gp-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --gp-shadow-md: 0 4px 14px rgb(0 0 0 / 0.45);
@@ -193,6 +195,7 @@
   --gp-canvas: #ffffff;
   --gp-cell: #ffffff;
   --gp-cell-border: #000000;
+  --gp-cell-hatch: #6b6b6b;
   --gp-shadow-sm: none;
   --gp-shadow-md: none;
   --gp-shadow-lg: 0 0 0 2px #000000;
@@ -226,6 +229,7 @@
   --gp-canvas: #000000;
   --gp-cell: #000000;
   --gp-cell-border: #ffffff;
+  --gp-cell-hatch: #9a9a9a;
   --gp-shadow-lg: 0 0 0 2px #ffffff;
 }
 

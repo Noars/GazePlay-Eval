@@ -288,9 +288,9 @@
         <p><strong>Reading the grid</strong>: each cell shows its number at the bottom right, its answer at the top right
           (green tick or red cross, for displayed cells only), a thumbnail of its image and the names of its files. A cell
           without image or sound reads <strong>Empty cell, displayed</strong> or <strong>Empty cell, not displayed</strong>.
-          A cell not displayed is hatched, and reads <strong>Not displayed</strong> if it contains media. Under the grid,
-          a summary counts the displayed cells (including correct answers), the empty displayed cells and the cells not
-          displayed.</p>
+          A cell not displayed is hatched, and reads <strong>Not displayed</strong> if it contains media. An <strong>empty
+          slot</strong> (a deleted cell) only has a dotted outline. Under the grid, a summary counts the displayed cells
+          (including correct answers), the empty displayed cells, the cells not displayed and the empty slots.</p>
 
         <p><strong>Setting up a cell</strong>: click a cell (with the keyboard: arrows to move, <kbd>Enter</kbd> to
           open). The <strong>Cell</strong> panel opens on the right; its cross closes it. In the panel:</p>
@@ -298,8 +298,9 @@
           <li><strong>Display the cell</strong>: <strong>Yes</strong> or <strong>No</strong>, for any cell, with or without
             media. A cell not displayed does not appear during the assessment and cannot be selected; its image and sound
             stay in the assessment, but it is never a correct answer for GazePlay-Learning (its answer is kept for the
-            day you display it again). An empty cell is not displayed by default; the first image or sound added to it
-            displays it. After that, adding, replacing or removing media no longer changes its display.</li>
+            day you display it again). Cells not displayed are used, for example, to shift the images during the session.
+            An empty cell that is not displayed becomes displayed with its first image or sound; otherwise, adding,
+            replacing or removing media does not change its display.</li>
           <li><strong>Answer</strong> (displayed cells only): <strong>Correct answer</strong> or <strong>Wrong
             answer</strong>. An empty displayed cell can be a correct answer too.</li>
           <li><strong>Image</strong> and <strong>Sound</strong>: each row shows the current file (or “none”); click it to
@@ -310,11 +311,15 @@
           <li><strong>Clear the cell</strong> (red button, after a confirmation) removes its image and sound and sets it
             back to “Wrong answer”; the cell keeps its display setting.</li>
         </ul>
+        <p>For an <strong>empty slot</strong>, the panel offers a single action: <strong>Turn into a cell</strong>, which
+          makes it an empty displayed cell.</p>
 
         <p><strong>Adding cells</strong>: increase the number of rows or columns in <strong>Grid</strong>, or click a
           <strong>+</strong> button that appears when the mouse hovers over a cell at the edge of the grid (a row or a
-          column is added). New cells are empty and not displayed: choose <strong>Yes</strong> in <strong>Display the
-          cell</strong>, or add an image or a sound, to display them.</p>
+          column is added). New cells are empty and displayed: the participant can select them, so add an image or a
+          sound, or choose <strong>No</strong> in <strong>Display the cell</strong>. Lowering the number of rows or columns removes
+          the last row or the right-hand column; the other cells keep their place (<strong>Undo</strong> brings the
+          removed cells back).</p>
 
         <p><strong>The grid toolbar</strong>:</p>
         <ul class="guide-list">
@@ -322,15 +327,18 @@
             has content, you are asked whether to <strong>Replace</strong> it.</li>
           <li><strong>Swap</strong>: choose two cells to swap them, or a cell and an empty slot to move it.</li>
           <li><strong>Multiple selection</strong>: select several cells, then <strong>Delete selection</strong>.</li>
-          <li><strong>Delete</strong>: choose the cell to remove; it becomes empty and not displayed, and the grid keeps its size.
-            If cells contain media, a confirmation is requested.</li>
+          <li><strong>Delete</strong>: choose the cell to remove; after a confirmation, it becomes an <strong>empty
+            slot</strong> (nothing is shown there during the session). A row or a column that only contains empty slots
+            is removed from the grid, which keeps at least one cell.</li>
           <li><strong>Undo</strong>: undoes the last action (up to the last 20 actions), as long as you stay in this screen.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Zoom out</strong> /
             <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Zoom in</strong>: shrink or enlarge the grid, handy for large grids. If the grid is wider than the
             area, scroll it sideways.</li>
         </ul>
-        <p>While a tool is active, a message explains what to do; <strong>Exit mode</strong> stops it. A screen without
-          any displayed cell is flagged in the screen preview and at step 5, without preventing the export.</p>
+        <p>Turning on a tool closes the cell open in the panel, so that it is not mistaken for a cell chosen with the
+          tool. While a tool is active, a message explains what to do; <strong>Exit mode</strong> stops it. A screen without
+          any displayed cell is flagged in the screen preview and at step 5, without preventing the export; step 5 also
+          flags displayed cells left empty, which the participant could select.</p>
 
         <p>When all your screens are ready, click <strong>Next: export</strong>.</p>
       </div>
@@ -676,8 +684,9 @@
           (coche verte ou croix rouge, pour les cases affichées seulement), une miniature de son image et le nom de ses
           fichiers. Une case sans image ni son porte la mention <strong>Case vide affichée</strong> ou <strong>Case vide
           non affichée</strong>. Une case non affichée est hachurée, avec la mention <strong>Non affichée</strong> si elle
-          contient des médias. Sous la grille, un résumé compte les cases affichées (dont les bonnes réponses), les cases
-          vides affichées et les cases non affichées.</p>
+          contient des médias. Un <strong>emplacement vide</strong> (une case supprimée) n'a qu'un contour en pointillés.
+          Sous la grille, un résumé compte les cases affichées (dont les bonnes réponses), les cases vides affichées, les
+          cases non affichées et les emplacements vides.</p>
 
         <p><strong>Configurer une case</strong> : cliquez sur une case (au clavier : flèches pour se déplacer,
           <kbd>Entrée</kbd> pour l'ouvrir). Le panneau <strong>Case</strong> s'ouvre à droite ; sa croix le ferme. Dans le
@@ -686,9 +695,9 @@
           <li><strong>Afficher la case</strong> : <strong>Oui</strong> ou <strong>Non</strong>, pour toute case, avec ou
             sans média. Une case non affichée n'apparaît pas pendant l'évaluation et ne peut pas être sélectionnée ; son
             image et son son restent dans l'évaluation, mais elle n'est jamais une bonne réponse pour GazePlay-Learning (sa
-            réponse est conservée pour le jour où vous l'affichez à nouveau). Une case vide n'est pas affichée par défaut ;
-            la première image ou le premier son ajouté l'affiche. Ensuite, ajouter, remplacer ou retirer un média ne change
-            plus son affichage.</li>
+            réponse est conservée pour le jour où vous l'affichez à nouveau). Les cases non affichées servent par exemple
+            à décaler les images pendant la passation. Une case vide non affichée devient affichée avec sa première image
+            ou son premier son ; sinon, ajouter, remplacer ou retirer un média ne change pas son affichage.</li>
           <li><strong>Réponse</strong> (cases affichées seulement) : <strong>Bonne réponse</strong> ou <strong>Mauvaise
             réponse</strong>. Une case vide affichée peut, elle aussi, être une bonne réponse.</li>
           <li><strong>Image</strong> et <strong>Son</strong> : chaque rangée indique le fichier actuel (ou « aucune »,
@@ -700,11 +709,15 @@
           <li><strong>Vider la case</strong> (bouton rouge, après confirmation) retire son image et son son, et la remet en
             « Mauvaise réponse » ; la case garde son affichage.</li>
         </ul>
+        <p>Pour un <strong>emplacement vide</strong>, le panneau ne propose qu'une action : <strong>Transformer en
+          case</strong>, qui en fait une case vide affichée.</p>
 
         <p><strong>Ajouter des cases</strong> : augmentez le nombre de lignes ou de colonnes dans <strong>Grille</strong>,
           ou cliquez sur un bouton <strong>+</strong> qui apparaît au survol d'une case au bord de la grille (une ligne ou
-          une colonne est ajoutée). Les nouvelles cases sont vides et non affichées : choisissez <strong>Oui</strong> dans
-          <strong>Afficher la case</strong>, ou ajoutez une image ou un son, pour les afficher.</p>
+          une colonne est ajoutée). Les nouvelles cases sont vides et affichées : le participant peut les sélectionner,
+          ajoutez-y une image ou un son, ou choisissez <strong>Non</strong> dans <strong>Afficher la case</strong>. Diminuer le nombre de
+          lignes ou de colonnes retire la dernière ligne ou la colonne de droite ; les autres cases gardent leur place
+          (<strong>Annuler</strong> rétablit les cases retirées).</p>
 
         <p><strong>La barre d'outils de la grille</strong> :</p>
         <ul class="guide-list">
@@ -712,15 +725,18 @@
             a déjà un contenu, il vous est demandé si vous voulez la <strong>Remplacer</strong>.</li>
           <li><strong>Échanger</strong> : choisissez deux cases pour les intervertir, ou une case et un emplacement vide pour la déplacer.</li>
           <li><strong>Sélection multiple</strong> : sélectionnez plusieurs cases, puis <strong>Supprimer la sélection</strong>.</li>
-          <li><strong>Supprimer</strong> : choisissez la case à retirer ; elle devient vide et non affichée, la grille
-            garde sa taille. Si des cases contiennent des médias, une confirmation est demandée.</li>
+          <li><strong>Supprimer</strong> : choisissez la case à retirer ; après confirmation, elle devient un
+            <strong>emplacement vide</strong> (rien n'y est affiché pendant la passation). Une ligne ou une colonne qui ne
+            contient plus que des emplacements vides est retirée de la grille, qui garde au moins une case.</li>
           <li><strong>Annuler</strong> : annule la dernière action (jusqu'aux 20 dernières), tant que vous restez dans cet écran.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Réduire l'aperçu</strong> /
             <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Agrandir l'aperçu</strong> : utiles pour les grandes grilles. Si la grille est plus large que la
             zone, faites-la défiler horizontalement.</li>
         </ul>
-        <p>Quand un outil est actif, un message indique quoi faire ; <strong>Quitter le mode</strong> l'arrête. Un écran
-          sans aucune case affichée est signalé dans l'aperçu des écrans et à l'étape 5, sans empêcher l'export.</p>
+        <p>Activer un outil referme la case ouverte dans le panneau, pour ne pas la confondre avec une case choisie par
+          l'outil. Quand un outil est actif, un message indique quoi faire ; <strong>Quitter le mode</strong> l'arrête. Un écran
+          sans aucune case affichée est signalé dans l'aperçu des écrans et à l'étape 5, sans empêcher l'export ; l'étape 5
+          signale aussi les cases affichées restées vides, que le participant pourrait sélectionner.</p>
 
         <p>Quand tous vos écrans sont prêts, cliquez sur <strong>Suivant : export</strong>.</p>
       </div>

@@ -58,6 +58,16 @@ describe('UpdateScreensService', () => {
     expect(updated.values[8]).toBe(true);
   });
 
+  it('updateStimuliScreen — nouvel écran 2×3 : six cases vides et affichées', () => {
+    const screen: any = { type: 'stimuli', name: '', values: [1, 1, false, 10, 1, 'Tout', 1, false, false, false, '', '', {}] };
+
+    service.updateStimuliScreen(screen, 'S', [2, 3, false, 10, 1, 1, false, false]);
+
+    const cells = Object.values(screen.values[12]) as any[];
+    expect(cells.length).toBe(6);
+    expect(cells.every(cell => cell.visible === true && cell.imageName === '' && !cell.emptySlot)).toBe(true);
+  });
+
   it('updateStimuliScreen retourne le même objet screen modifié', () => {
     const screen: any = { type: 'stimuli', name: '', values: [0, 0, 0, 0, 0, 0, 0, 0, 0] };
     const result = service.updateStimuliScreen(screen, 'S', [1, 1, false, 5, 1, 1, false, false]);

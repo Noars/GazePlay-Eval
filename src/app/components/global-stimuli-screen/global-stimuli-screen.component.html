@@ -1,7 +1,9 @@
 <!--
   Index des paramètres globaux de stimuli (différents de ceux d'un écran, voir UpdateScreensService) :
   [0] lignes · [1] colonnes · [2] temps maximum ? · [3] durée maximum · [4] durée de fixation ·
-  [5] nombre de stimuli à valider · [6] cacher après sélection ? · [7] position aléatoire ?
+  [5] nombre de stimuli à valider · [6] position aléatoire ? · [7] cacher après sélection ?
+  (comme `saveModel.ts` et `UpdateScreensService.updateStimuliScreen`, qui recopie [6] → écran [7]
+  et [7] → écran [8] ; ces deux choix étaient inversés ici avant le 09/12/2026)
 -->
 <h3 class="gp-subheading">{{ 'screen.grid.heading' | t }}</h3>
 <app-number-setting [label]="'screen.grid.rows' | t" [min]="1" step="1" [hint]="'screen.grid.min1' | t"
@@ -27,6 +29,6 @@
 
 <h3 class="gp-subheading">{{ 'screen.behaviour.heading' | t }}</h3>
 <app-choice-setting [label]="'screen.behaviour.random' | t"
-                    [(ngModel)]="globalStimuliScreenInfos[7]"></app-choice-setting>
-<app-choice-setting [label]="'screen.behaviour.hide' | t"
                     [(ngModel)]="globalStimuliScreenInfos[6]"></app-choice-setting>
+<app-choice-setting [label]="'screen.behaviour.hide' | t"
+                    [(ngModel)]="globalStimuliScreenInfos[7]"></app-choice-setting>

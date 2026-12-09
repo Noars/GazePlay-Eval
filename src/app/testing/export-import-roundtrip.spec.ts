@@ -204,6 +204,24 @@ describe('Aller-retour export / import', () => {
     expect(save.dataAuto.listScreens[3].values[12][2]).toMatchObject({visible: true, goodAnswer: true});
   });
 
+  it('emplacement vide : .zip → case vide non affichée sans « emptySlot » ; .gpSave → emplacement vide retrouvé', async () => {
+    const original = evaluation();
+    const grid = original.listScreens[3].values[12];
+    grid[2] = {imageName: '', imageId: '', soundName: '', soundId: '', goodAnswer: false, visible: false, emptySlot: true};
+
+    save.loadIntoWorkspace(structuredClone(original));
+    await download.generateEvalZip(save);
+    const data = JSON.parse((await readEntry(await JSZip.loadAsync(archive!), `${evalName}/evalData.json`))!);
+    expect(data[3]['Liste des stimuli'][2]).toStrictEqual({imageName: '', soundName: '', goodAnswer: false, visible: false});
+
+    expect(await download.generateSlotZip(structuredClone(original))).toBe(true);
+    const gpSave = JSON.parse((await readEntry(await JSZip.loadAsync(archive!), `${evalName}/evalData.json`))!);
+    expect(gpSave[3]['Liste des stimuli'][2]).toMatchObject({visible: false, emptySlot: true});
+    await loadZip.loadZip(new File([archive!], archiveName));
+    expect(save.dataAuto.listScreens[3].values[12][2]).toMatchObject({visible: false, emptySlot: true, goodAnswer: false});
+    expect(save.dataAuto.listScreens[3].values[12][1].emptySlot).toBeUndefined();
+  });
+
   it('archive antérieure à « visible » : case vide non affichée, case avec média affichée', async () => {
     save.loadIntoWorkspace(evaluation());
     await download.generateEvalZip(save);

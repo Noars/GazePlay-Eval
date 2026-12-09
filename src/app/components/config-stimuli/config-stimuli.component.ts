@@ -2,7 +2,7 @@ import {Component, EventEmitter, inject, Input, OnChanges, OnDestroy, Output} fr
 import {MatDialog} from '@angular/material/dialog';
 import {firstValueFrom} from 'rxjs';
 import {stimuliScreenValues} from '../../shared/screenModel';
-import {cellHasMedia, isCellVisible} from '../../shared/stimuli-cells';
+import {cellHasMedia, isCellVisible, isEmptySlot, newStimuliCell} from '../../shared/stimuli-cells';
 import {ConfirmService} from '../../shared/ui/confirm-dialog/confirm-dialog.component';
 import {CropImageComponent} from '../crop-image/crop-image.component';
 import {AutoSaveService} from '../../services/auto-save/auto-save.service';
@@ -17,6 +17,8 @@ import {TranslatePipe} from '../../core/i18n/translate.pipe';
 /**
  * Panneau de configuration d'une case de la grille de stimuli : affichage de la case,
  * réponse attendue, image (avec recadrage) et son.
+ *
+ * Pour un emplacement vide (case supprimée), le panneau ne propose que « Transformer en case ».
  *
  * « Afficher la case » vaut pour toute case, avec ou sans média (règles dans
  * `shared/stimuli-cells.ts`) : une case vide qui reçoit son premier média devient affichée ;
@@ -150,6 +152,18 @@ export class ConfigStimuliComponent implements OnChanges, OnDestroy {
   /** Affiche ou non la case ; sa réponse est conservée. */
   setVisible(value: boolean): void {
     this.cell.visible = value;
+  }
+
+  /** Vrai si l'emplacement est un emplacement vide (case supprimée) : seule action, en faire une case. */
+  get emptySlot(): boolean {
+    return isEmptySlot(this.cell);
+  }
+
+  /** « Transformer en case » : l'emplacement vide devient une case vide affichée, prête à configurer. */
+  makeCase(): void {
+    this.data.screen[this.data.cell] = newStimuliCell();
+    this.saveAutoService.autoSave('stimuli');
+    setTimeout(() => document.getElementById('configStimuliLabel')?.focus());
   }
 
   async deleteImage(): Promise<void> {

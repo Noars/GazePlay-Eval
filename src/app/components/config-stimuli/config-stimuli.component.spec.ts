@@ -83,6 +83,28 @@ describe('ConfigStimuliComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('emplacement vide → seulement « Transformer en case », qui en fait une case vide affichée', async () => {
+    component.data = {cell: 0, screen: {0: makeCell({visible: false, emptySlot: true})}, cols: 2};
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.textContent).toContain('Emplacement vide');
+    expect(root.querySelector('input[name="cell-visible"]')).toBeNull();
+    expect(root.querySelector('app-file-picker')).toBeNull();
+    const buttons = Array.from(root.querySelectorAll('.inspector__footer button') as NodeListOf<HTMLButtonElement>);
+    expect(buttons.map(b => b.textContent?.trim())).toStrictEqual(['Transformer en case']);
+
+    buttons[0].click();
+    fixture.detectChanges();
+
+    expect(component.data.screen[0]).toMatchObject({visible: true, imageName: '', soundName: '', goodAnswer: false});
+    expect('emptySlot' in component.data.screen[0]).toBe(false);
+    expect(autoSaveSpy.autoSave).toHaveBeenCalledWith('stimuli');
+    expect(root.querySelector('input[name="cell-visible"]')).not.toBeNull();
+  });
+
   it('getImageFile — fichier refusé → message, rien d\'enregistré, image actuelle conservée', async () => {
     validationSpy.rejectionMessage.mockReturnValue(Promise.resolve('refusé'));
     component.data.screen[0] = makeCell({imageName: 'avant.png', imageId: 'TestProject/avant.png'});

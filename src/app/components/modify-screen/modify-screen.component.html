@@ -276,7 +276,7 @@
       <section class="gp-card stimuli-layout__canvas" aria-labelledby="grid-title">
         <div class="gp-card__header canvas-header">
           <h2 class="gp-card__title" id="grid-title">
-            {{ 'editor.grid' | t }} <span class="gp-muted gp-text-sm">({{ rows }} × {{ cols }})</span>
+            {{ 'editor.grid' | t }}
           </h2>
         </div>
 
@@ -340,7 +340,7 @@
           <div class="gp-callout gp-callout--danger confirm-bar" role="alert">
             <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
             <div class="gp-callout__body">
-              <p>{{ 'editor.deleteCells.ask' | t: {count: pendingDeleteCells.length} }}</p>
+              <p>{{ deleteQuestion }}</p>
               <div class="gp-btn-group">
                 <button type="button" class="gp-btn gp-btn--danger gp-btn--sm" (click)="confirmDelete()">{{ 'editor.tool.delete' | t }}</button>
                 <button type="button" class="gp-btn gp-btn--ghost gp-btn--sm" (click)="cancelDelete()">{{ 'common.cancel' | t }}</button>
@@ -360,7 +360,8 @@
             @for (n of totalCells; track n; let i = $index) {
               @let cell = screenToModify.values[12][i];
               <div class="cell-slot"
-                   [class.is-hidden]="!isCellVisible(cell)"
+                   [class.is-hidden]="!isCellVisible(cell) && !isEmptySlot(cell)"
+                   [class.is-slot]="isEmptySlot(cell)"
                    [class.is-active]="activeCellIndex === i"
                    [class.is-source]="duplicateSourceIndex === i || swapSourceIndex === i"
                    [class.is-selected]="selectedCells.has(i)"
@@ -393,7 +394,9 @@
                     <span class="cell__name" aria-hidden="true"><i class="bi bi-music-note-beamed"></i> {{ cell.soundName }}</span>
                   }
                   <span class="cell__number" aria-hidden="true">{{ i + 1 }}</span>
-                  @if (!cellHasMedia(cell)) {
+                  @if (isEmptySlot(cell)) {
+                    <span class="cell__state-label" aria-hidden="true">{{ 'editor.cell.emptySlotLabel' | t }}</span>
+                  } @else if (!cellHasMedia(cell)) {
                     <span class="cell__state-label" aria-hidden="true">{{ (isCellVisible(cell) ? 'editor.cell.emptyVisible' : 'editor.cell.emptyHidden') | t }}</span>
                   } @else if (!isCellVisible(cell)) {
                     <span class="cell__state-label" aria-hidden="true">{{ 'editor.cell.notDisplayed' | t }}</span>
@@ -433,6 +436,10 @@
           <li class="grid-summary__item">
             <i class="bi bi-eye-slash" aria-hidden="true"></i>
             {{ 'editor.summary.hidden' | t: {count: summary.hidden} }}
+          </li>
+          <li class="grid-summary__item">
+            <i class="bi bi-dash-square-dotted" aria-hidden="true"></i>
+            {{ 'editor.summary.emptySlots' | t: {count: summary.emptySlots} }}
           </li>
         </ul>
       </section>

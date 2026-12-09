@@ -402,7 +402,7 @@ describe('CreateEvalComponent', () => {
     ]);
     const summary = Array.from(el.querySelectorAll('.grid-summary li')).map(li => li.textContent?.trim());
     expect(summary).toStrictEqual([
-      'Cases affichées : 1 (dont 1 bonne(s) réponse(s))', 'Cases vides affichées : 0', 'Cases non affichées : 1',
+      'Cases affichées : 1 (dont 1 bonne(s) réponse(s))', 'Cases vides affichées : 0', 'Cases non affichées : 1', 'Emplacements vides : 0',
     ]);
   });
 

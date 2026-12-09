@@ -374,7 +374,13 @@
 .cell-slot.is-hidden .cell {
   border-style: dashed;
   border-color: var(--gp-border-strong);
-  background: repeating-linear-gradient(45deg, var(--gp-surface-2) 0 8px, var(--gp-surface-3) 8px 16px);
+  background: repeating-linear-gradient(45deg, var(--gp-cell-hatch) 0 2px, var(--gp-surface-2) 2px 9px);
+  box-shadow: none;
+}
+/* Emplacement vide (case supprimée) : ni fond ni hachures, simple contour en pointillés. */
+.cell-slot.is-slot .cell {
+  border: 2px dotted var(--gp-border-strong);
+  background: transparent;
   box-shadow: none;
 }
 /* Hachures en fond seulement : noms de fichiers et état de la case sur un fond uni, lisibles. */

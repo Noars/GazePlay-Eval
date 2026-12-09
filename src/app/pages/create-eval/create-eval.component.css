@@ -267,7 +267,12 @@
 .stimuli-preview__cell.is-hidden {
   border-style: dashed;
   border-color: var(--gp-border-strong);
-  background: repeating-linear-gradient(45deg, var(--gp-surface-2) 0 6px, var(--gp-surface-3) 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--gp-cell-hatch) 0 2px, var(--gp-surface-2) 2px 8px);
+}
+/* Emplacement vide (case supprimée) : ni fond ni hachures, simple contour en pointillés. */
+.stimuli-preview__cell.is-slot {
+  border: 2px dotted var(--gp-border-strong);
+  background: transparent;
 }
 .stimuli-preview__cell.is-hidden .stimuli-preview__text {
   border-radius: var(--gp-radius-sm);

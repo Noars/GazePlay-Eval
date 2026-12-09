@@ -25,7 +25,7 @@ import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {findUnsupportedMedia, isSupportedMediaName} from '../../core/media/media-formats';
 import {INSTRUCTION_MEDIA_OPTIONS} from '../../components/global-instruction-screen/global-instruction-screen.component';
-import {cellHasMedia, countVisibleCells, isCellVisible, StimuliCellsSummary, summarizeStimuliCells} from '../../shared/stimuli-cells';
+import {cellHasMedia, countVisibleCells, isCellVisible, isEmptySlot, StimuliCellsSummary, summarizeStimuliCells} from '../../shared/stimuli-cells';
 import {STIMULI_SETTING_GROUPS, stimuliSettingSummary} from '../../shared/stimuli-settings-summary';
 
 type ScreenType = typeof transitionScreenConstModel | typeof instructionScreenConstModel | typeof stimuliScreenConstModel;
@@ -394,6 +394,7 @@ export class CreateEvalComponent implements OnInit, OnDestroy {
   }
 
   protected readonly isCellVisible = isCellVisible;
+  protected readonly isEmptySlot = isEmptySlot;
   protected readonly cellHasMedia = cellHasMedia;
 
   /** Taille des cases de l'aperçu de l'écran de stimuli sélectionné. */

@@ -40,7 +40,10 @@ import {INSTRUCTION_MEDIA_OPTIONS} from '../global-instruction-screen/global-ins
 import {I18nService, TranslationKey} from '../../core/i18n/i18n.service';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
 import {
-  cellHasContent,
+  emptySlotCell,
+  hiddenStimuliCell,
+  isEmptySlot,
+  isStimuliCase,
   cellHasMedia,
   countVisibleCells,
   isCellVisible,
@@ -90,8 +93,9 @@ function gridCellCount(rows: unknown, cols: unknown): number | null {
  * Pour les stimuli, l'éditeur gère une grille de cases (`values[12]`) avec des modes
  * d'édition exclusifs (dupliquer, échanger, sélection multiple, supprimer) et un historique
  * d'annulation de 20 étapes. La case active est configurée dans le panneau `app-config-stimuli`.
- * Une case vide n'est affichée au participant que si on le demande (`shared/stimuli-cells.ts`) :
- * les cases créées (« + », lignes ou colonnes) et les cases supprimées sont non affichées.
+ * Règles des cases dans `shared/stimuli-cells.ts` : les cases créées (« + », lignes ou colonnes)
+ * sont vides et affichées ; une case supprimée devient un emplacement vide, et une ligne ou une
+ * colonne d'emplacements vides est retirée de la grille.
  */
 @Component({
   selector: 'app-modify-screen',
@@ -183,6 +187,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
   readonly settingGroups = STIMULI_SETTING_GROUPS;
   protected readonly isCellVisible = isCellVisible;
   protected readonly cellHasMedia = cellHasMedia;
+  protected readonly isEmptySlot = isEmptySlot;
   /** URL d'affichage de chaque image (une par fichier, révoquées à la sortie de l'éditeur). */
   private readonly cellImageUrlByFile = new WeakMap<Blob, string>();
   private readonly createdCellImageUrls = new Set<string>();
@@ -193,6 +198,8 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
   selectedCells: Set<number> = new Set<number>();
   pendingDeleteCells: number[] | null = null;
   private undoHistory: GridSnapshot[] = [];
+  /** Dernière grille valide pendant une saisie incomplète des dimensions (voir `cellLayout`). */
+  private pendingCellLayout: {rows: number; cols: number} | null = null;
   private readonly maxUndoHistory = 20;
   /** Opérations sur les médias depuis l'ouverture de l'éditeur (voir MediaJournalEntry). */
   private mediaJournal: MediaJournalEntry[] = [];
@@ -203,6 +210,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.actualTypeScreen = this.screenToModify.type;
     if (this.screenToModify.type === stimuliScreenConstModel) {
       normalizeStimuliCells(this.screenToModify.values[12]);
+      this.fillMissingCells();
     }
     if (window.innerWidth < 576) {
       this.cellSize = 64;
@@ -626,24 +634,77 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
    * (« Annuler ») et leurs médias ne sont libérés qu'à la sortie de l'éditeur.
    */
   setGridSize(dimension: 0 | 1, value: number | null): void {
-    const rows = dimension === 0 ? value : Number(this.screenToModify.values[0]);
-    const cols = dimension === 1 ? value : Number(this.screenToModify.values[1]);
+    const layout = this.cellLayout();
+    const rows = dimension === 0 ? value : layout.rows;
+    const cols = dimension === 1 ? value : layout.cols;
     const listScreen = this.screenToModify.values[12] ?? {};
-    const total = gridCellCount(rows, cols);
-    const removed = total === null ? [] : Object.keys(listScreen).map(Number)
-      .filter(index => index >= total && cellHasContent(listScreen[index]));
+
+    if (gridCellCount(rows, cols) === null) {
+      // Saisie en cours (champ vidé…) : les cases restent rangées selon la dernière grille valide.
+      this.pendingCellLayout = layout;
+      this.screenToModify.values[dimension] = value;
+      return;
+    }
+
+    const newRows = Number(rows);
+    const newCols = Number(cols);
+    const removed = Object.keys(listScreen).map(Number).filter(index => {
+      const [r, c] = [Math.floor(index / layout.cols), index % layout.cols];
+      return (r >= newRows || c >= newCols) && isStimuliCase(listScreen[index]);
+    });
 
     if (removed.length > 0) {
-      this.saveSnapshot(); // dimensions et cases d'avant la réduction
+      this.saveSnapshot(layout); // dimensions et cases d'avant la réduction
       for (const index of removed) {
         this.queueCellMediaRelease(listScreen[index]);
       }
     }
     this.screenToModify.values[dimension] = value;
+    if (newCols !== layout.cols) {
+      this.moveCellsToColumns(layout, newCols);
+    }
+    // L'autre champ peut être en cours de saisie : on retient alors la grille où sont les cases.
+    this.pendingCellLayout = gridCellCount(this.screenToModify.values[0], this.screenToModify.values[1]) === null
+      ? {rows: newRows, cols: newCols} : null;
     this.checkStimuliCells();
     if (removed.length > 0) {
       this.announce(this.i18n.t('editor.announce.gridReduced', {count: removed.length}));
     }
+  }
+
+  /**
+   * Grille selon laquelle les cases (`values[12]`, rangées ligne par ligne) sont placées : celle des
+   * réglages, ou la dernière valide pendant une saisie incomplète.
+   */
+  private cellLayout(): {rows: number; cols: number} {
+    if (gridCellCount(this.screenToModify.values[0], this.screenToModify.values[1]) !== null) {
+      return {rows: Number(this.screenToModify.values[0]), cols: Number(this.screenToModify.values[1])};
+    }
+    return this.pendingCellLayout ?? {rows: this.rows, cols: this.cols};
+  }
+
+  /**
+   * Replace les cases quand le nombre de colonnes change, pour que chacune garde sa ligne et sa
+   * colonne : retirer une colonne retire la colonne de droite (et pas les dernières cases de la
+   * liste), en ajouter une ajoute des cases vides à droite. La case ouverte dans le panneau et la
+   * case focalisable suivent leur case ; une case ouverte qui disparaît referme le panneau.
+   */
+  private moveCellsToColumns(layout: {rows: number; cols: number}, newCols: number): void {
+    const listScreen = this.screenToModify.values[12];
+    const newIndex = (index: number): number | null => {
+      const [r, c] = [Math.floor(index / layout.cols), index % layout.cols];
+      return c < newCols ? r * newCols + c : null;
+    };
+    const moved: { [key: number]: any } = {};
+    for (const key of Object.keys(listScreen).map(Number)) {
+      const target = newIndex(key);
+      if (target !== null) moved[target] = listScreen[key];
+      delete listScreen[key];
+    }
+    for (let i = 0; i < layout.rows * newCols; i++) {
+      listScreen[i] = moved[i] ?? newStimuliCell();
+    }
+    this.followMovedCells(newIndex);
   }
 
   /**
@@ -669,6 +730,77 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     if (this.focusedCellIndex >= numberCells) {
       this.focusedCellIndex = 0;
     }
+    if (this.activeCellIndex !== null && this.activeCellIndex >= numberCells) {
+      this.configStimuliOpen = false;
+      this.activeCellIndex = null;
+      this.stimuliOffcanvasReady = false;
+    }
+  }
+
+  /**
+   * Anciennes données : une case absente du dictionnaire était montrée comme une case vide non
+   * affichée. Elle est créée telle quelle, pour que toutes les cases de la grille existent.
+   */
+  private fillMissingCells(): void {
+    const numberCells = gridCellCount(this.screenToModify.values[0], this.screenToModify.values[1]);
+    const listScreen = this.screenToModify.values[12];
+    if (numberCells === null || !listScreen || typeof listScreen !== 'object') return;
+    for (let i = 0; i < numberCells; i++) {
+      listScreen[i] ??= hiddenStimuliCell();
+    }
+  }
+
+  /**
+   * Retire les lignes et les colonnes qui n'ont plus que des emplacements vides (après une
+   * suppression ou un échange). La grille garde au moins une ligne et une colonne. Appelée après
+   * un instantané d'annulation : « Annuler » rétablit aussi les lignes et colonnes retirées.
+   */
+  private removeEmptySlotLines(): void {
+    const layout = this.cellLayout();
+    const listScreen = this.screenToModify.values[12];
+    const at = (r: number, c: number) => listScreen[r * layout.cols + c];
+    const range = (n: number) => Array.from({length: n}, (_, i) => i);
+    let keptRows = range(layout.rows).filter(r => range(layout.cols).some(c => !isEmptySlot(at(r, c))));
+    let keptCols = range(layout.cols).filter(c => range(layout.rows).some(r => !isEmptySlot(at(r, c))));
+    if (keptRows.length === 0) keptRows = [0];
+    if (keptCols.length === 0) keptCols = [0];
+    const removedRows = layout.rows - keptRows.length;
+    const removedCols = layout.cols - keptCols.length;
+    if (removedRows === 0 && removedCols === 0) return;
+
+    const newCols = keptCols.length;
+    const newIndex = (index: number): number | null => {
+      const ri = keptRows.indexOf(Math.floor(index / layout.cols));
+      const ci = keptCols.indexOf(index % layout.cols);
+      return ri < 0 || ci < 0 ? null : ri * newCols + ci;
+    };
+    const moved: { [key: number]: any } = {};
+    for (const key of Object.keys(listScreen).map(Number)) {
+      const target = newIndex(key);
+      if (target !== null) moved[target] = listScreen[key];
+      delete listScreen[key];
+    }
+    Object.assign(listScreen, moved);
+    this.screenToModify.values[0] = keptRows.length;
+    this.screenToModify.values[1] = newCols;
+    this.pendingCellLayout = null;
+    this.followMovedCells(newIndex);
+    this.announce(this.i18n.t('editor.announce.linesRemoved', {rows: removedRows, cols: removedCols}));
+  }
+
+  /** Après un déplacement des cases : la case focalisable et la case ouverte suivent leur case. */
+  private followMovedCells(newIndex: (index: number) => number | null): void {
+    this.focusedCellIndex = newIndex(this.focusedCellIndex) ?? 0;
+    if (this.activeCellIndex === null) return;
+    const active = newIndex(this.activeCellIndex);
+    if (active === null) {
+      this.configStimuliOpen = false;
+      this.activeCellIndex = null;
+      this.stimuliOffcanvasReady = false;
+    } else {
+      this.activeCellIndex = active;
+      this.dataStimuli = {...this.dataStimuli, cell: active, rows: this.rows, cols: this.cols};
+    }
   }
 
   /**
@@ -679,7 +811,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.focusedCellIndex = cellNumber;
     const listScreenAll = this.screenToModify.values[12];
     if (this.multiSelectMode) {
-      if (!cellHasContent(listScreenAll[cellNumber])) return;
+      if (!isStimuliCase(listScreenAll[cellNumber])) return;
       if (this.selectedCells.has(cellNumber)) {
         this.selectedCells.delete(cellNumber);
       } else {
@@ -690,7 +822,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     }
     if (this.swapMode) {
       if (this.swapSourceIndex === null) {
-        if (!cellHasContent(listScreenAll[cellNumber])) return;
+        if (!isStimuliCase(listScreenAll[cellNumber])) return;
         this.swapSourceIndex = cellNumber;
         this.announce(this.i18n.t('editor.announce.swapSource', {n: cellNumber + 1}));
         return;
@@ -704,12 +836,13 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       this.announce(this.i18n.t('editor.announce.swapped', {a: this.swapSourceIndex + 1, b: cellNumber + 1}));
       this.swapSourceIndex = null;
       this.swapMode = false;
+      this.removeEmptySlotLines();
       return;
     }
     if (this.duplicateMode) {
       if (this.pendingDuplicateTarget !== null) return;
       if (this.duplicateSourceIndex === null) {
-        if (!cellHasContent(listScreenAll[cellNumber])) return;
+        if (!isStimuliCase(listScreenAll[cellNumber])) return;
         this.duplicateSourceIndex = cellNumber;
         // S'il n'y a qu'une seule case, on ajoute une colonne pour avoir une destination
         if (Number(this.screenToModify.values[0]) * Number(this.screenToModify.values[1]) === 1) {
@@ -734,12 +867,12 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.deleteMode) {
-      if (!cellHasContent(listScreenAll[cellNumber])) return;
+      if (!isStimuliCase(listScreenAll[cellNumber])) return;
       this.requestDelete([cellNumber]);
       return;
     }
     if (!listScreenAll[cellNumber]) {
-      listScreenAll[cellNumber] = newStimuliCell();
+      listScreenAll[cellNumber] = hiddenStimuliCell();
     }
     const listScreen = this.screenToModify.values[12];
     this.activeCellIndex = cellNumber;
@@ -792,8 +925,13 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     const col = (index % this.cols) + 1;
     const t = (key: TranslationKey, params?: Record<string, string | number>) => this.i18n.t(key, params);
     const position = t('editor.cell.position', {n: index + 1, row, col});
-    if (!cellHasContent(cell)) {
+    if (!cell) {
       return t('editor.cell.hidden', {position});
+    }
+    if (isEmptySlot(cell)) {
+      return this.activeCellIndex === index
+        ? t('editor.cell.fullStates', {position, parts: t('editor.cell.emptySlotState'), states: t('editor.cell.editing')})
+        : t('editor.cell.emptySlot', {position});
     }
     const parts: string[] = [];
     parts.push(cell.imageName ? t('editor.cell.image', {name: cell.imageName}) : t('editor.cell.noImage'));
@@ -821,15 +959,29 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       this.swapSourceIndex = null;
       this.multiSelectMode = false;
       this.selectedCells.clear();
+      this.releaseActiveCell();
       this.announce(this.i18n.t('editor.announce.duplicateMode'));
     }
   }
 
+  /**
+   * En activant un outil de la grille (dupliquer, échanger, sélection multiple, supprimer), la case
+   * ouverte dans le panneau est refermée : son contour de case active se confondrait avec celui
+   * d'une case choisie par l'outil. Le focus reste sur le bouton de l'outil.
+   */
+  private releaseActiveCell(): void {
+    this.configStimuliOpen = false;
+    this.activeCellIndex = null;
+    this.stimuliOffcanvasReady = false;
+  }
+
+  /** Active ou arrête la sélection multiple (la case ouverte est refermée, voir `releaseActiveCell`). */
   toggleMultiSelectMode() {
     this.multiSelectMode = !this.multiSelectMode;
     this.selectedCells.clear();
     this.pendingDeleteCells = null;
     if (this.multiSelectMode) {
+      this.releaseActiveCell();
       this.duplicateMode = false;
       this.duplicateSourceIndex = null;
       this.pendingDuplicateTarget = null;
@@ -904,7 +1056,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.pendingDuplicateTarget = null;
   }
 
-  /** Case vide non affichée : une case créée ou supprimée. */
+  /** Case vide affichée : une case créée (« + »). */
   private emptyCell() {
     return newStimuliCell();
   }
@@ -1015,27 +1167,31 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       this.swapSourceIndex = null;
       this.multiSelectMode = false;
       this.selectedCells.clear();
+      this.releaseActiveCell();
       this.announce(this.i18n.t('editor.announce.deleteMode'));
     }
   }
 
   /**
-   * Demande la suppression des cases données. Si au moins une contient des données,
-   * on ouvre une confirmation ; sinon on supprime directement.
+   * Demande, avec confirmation, la suppression des cases données : elles deviendront des
+   * emplacements vides (les emplacements vides déjà présents sont ignorés).
    */
   private requestDelete(indices: number[]) {
     const listScreen = this.screenToModify.values[12];
-    const toDelete = indices.filter(i => cellHasContent(listScreen[i]));
+    const toDelete = indices.filter(i => isStimuliCase(listScreen[i]));
     if (toDelete.length === 0) {
       this.deleteMode = false;
       return;
     }
-    const hasData = toDelete.some(i => cellHasMedia(listScreen[i]));
-    if (hasData) {
-      this.pendingDeleteCells = toDelete;
-    } else {
-      this.performDelete(toDelete);
-    }
+    this.pendingDeleteCells = toDelete;
+  }
+
+  /** Question de confirmation de la suppression, avec les numéros des cases concernées. */
+  get deleteQuestion(): string {
+    const numbers = [...(this.pendingDeleteCells ?? [])].sort((a, b) => a - b).map(i => String(i + 1));
+    if (numbers.length === 1) return this.i18n.t('editor.deleteCells.askOne', {n: numbers[0]});
+    const list = new Intl.ListFormat(this.i18n.language(), {type: 'conjunction'}).format(numbers);
+    return this.i18n.t('editor.deleteCells.ask', {list});
   }
 
   confirmDelete() {
@@ -1058,18 +1214,19 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.pendingDeleteCells = null;
     this.deleteMode = false;
     this.multiSelectMode = false;
+    this.removeEmptySlotLines();
   }
 
   /**
-   * Vide une case, qui devient non affichée. Ses médias seront libérés à la sortie de l'éditeur (et pas
-   * avant, pour que « Annuler » puisse les restaurer).
+   * Supprime une case, qui devient un emplacement vide. Ses médias seront libérés à la sortie de
+   * l'éditeur (et pas avant, pour que « Annuler » puisse les restaurer).
    */
   private clearCellWithIDB(cellNumber: number) {
     const listScreen = this.screenToModify.values[12];
     const cell = listScreen[cellNumber];
-    if (!cellHasContent(cell)) return;
+    if (isEmptySlot(cell)) return;
 
-    listScreen[cellNumber] = this.emptyCell();
+    listScreen[cellNumber] = emptySlotCell();
     this.queueCellMediaRelease(cell);
 
     if (this.activeCellIndex === cellNumber) {
@@ -1115,15 +1272,16 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.media.addReference(id).catch(error => console.warn('Référence de média non ajoutée :', error));
   }
 
-  private saveSnapshot() {
+  /** Enregistre l'état de la grille pour « Annuler » (`layout` : dimensions à restaurer, par défaut celles des réglages). */
+  private saveSnapshot(layout?: {rows: number; cols: number}) {
     const cells = this.screenToModify.values[12];
     const cellsClone: { [key: number]: any } = {};
     for (const key of Object.keys(cells)) {
       cellsClone[Number(key)] = { ...cells[Number(key)] };
     }
     this.undoHistory.push({
-      rows: Number(this.screenToModify.values[0]),
-      cols: Number(this.screenToModify.values[1]),
+      rows: layout?.rows ?? Number(this.screenToModify.values[0]),
+      cols: layout?.cols ?? Number(this.screenToModify.values[1]),
       cells: cellsClone,
       journalLength: this.mediaJournal.length,
     });
@@ -1146,6 +1304,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     this.screenToModify.values[0] = snapshot.rows;
     this.screenToModify.values[1] = snapshot.cols;
     this.screenToModify.values[12] = snapshot.cells;
+    this.pendingCellLayout = null;
 
     const undone = this.mediaJournal.splice(snapshot.journalLength);
     for (const entry of undone) {
@@ -1264,6 +1423,7 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
       this.deleteMode = false;
       this.multiSelectMode = false;
       this.selectedCells.clear();
+      this.releaseActiveCell();
       this.announce(this.i18n.t('editor.announce.swapMode'));
     }
   }

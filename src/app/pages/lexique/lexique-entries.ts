@@ -289,13 +289,26 @@ export const LEXIQUE_ENTRIES: readonly LexiqueEntry[] = [
     id: 'cell',
     fr: {
       term: 'Case',
-      definition: 'Zone de la grille d\'un écran de stimuli, que le participant sélectionne du regard pendant la passation. Une case peut contenir une image, un son, les deux, ou rien, et elle est marquée comme bonne ou mauvaise réponse. « Afficher la case » (Oui / Non) indique si elle apparaît pendant la passation, qu\'elle contienne ou non des médias : une nouvelle case vide est sur « Non » et passe à « Oui » avec sa première image ou son premier son. Une case non affichée est hachurée dans l\'éditeur d\'écran ; le participant ne peut pas la sélectionner et elle ne compte jamais comme bonne réponse. Le nombre de cases à sélectionner ne peut pas dépasser le nombre de cases affichées. Une case se configure dans le panneau qui s\'ouvre quand on la sélectionne dans l\'éditeur d\'écran.',
+      definition: 'Zone de la grille d\'un écran de stimuli, que le participant sélectionne du regard pendant la passation. Une case peut contenir une image, un son, les deux, ou rien, et elle est marquée comme bonne ou mauvaise réponse. « Afficher la case » (Oui / Non) indique si elle apparaît pendant la passation, qu\'elle contienne ou non des médias : une nouvelle case est vide et sur « Oui ». Une case non affichée est hachurée dans l\'éditeur d\'écran ; elle garde sa place dans la grille (utile pour décaler les images), le participant ne peut pas la sélectionner et elle ne compte jamais comme bonne réponse. Une case supprimée devient un emplacement vide. Le nombre de cases à sélectionner ne peut pas dépasser le nombre de cases affichées. Une case se configure dans le panneau qui s\'ouvre quand on la sélectionne dans l\'éditeur d\'écran.',
     },
     en: {
       term: 'Cell',
-      definition: 'An area of the grid of a stimulus screen, which the participant selects with their eyes during the session. A cell can contain an image, a sound, both, or nothing, and it is marked as a correct or wrong answer. “Display the cell” (Yes / No) says whether it appears during the session, whether or not it contains media: a new empty cell is set to “No” and switches to “Yes” with its first image or sound. A cell that is not displayed is hatched in the screen editor; the participant cannot select it and it never counts as a correct answer. The number of cells to select cannot exceed the number of displayed cells. A cell is set up in the panel that opens when you select it in the screen editor.',
+      definition: 'An area of the grid of a stimulus screen, which the participant selects with their eyes during the session. A cell can contain an image, a sound, both, or nothing, and it is marked as a correct or wrong answer. “Display the cell” (Yes / No) says whether it appears during the session, whether or not it contains media: a new cell is empty and set to “Yes”. A cell that is not displayed is hatched in the screen editor; it keeps its place in the grid (useful to shift the images), the participant cannot select it and it never counts as a correct answer. A deleted cell becomes an empty slot. The number of cells to select cannot exceed the number of displayed cells. A cell is set up in the panel that opens when you select it in the screen editor.',
     },
-    related: ['grid', 'correct-answer', 'crop', 'screen-editor'],
+    related: ['grid', 'correct-answer', 'empty-slot', 'crop', 'screen-editor'],
+    guide: {page: 'creation', section: 'create-eval'},
+  },
+  {
+    id: 'empty-slot',
+    fr: {
+      term: 'Emplacement vide',
+      definition: 'Ce que devient une case supprimée dans l\'éditeur d\'écran (outil « Supprimer ») : un emplacement de la grille sans case, entouré de pointillés. Rien n\'y est affiché pendant la passation et le participant ne peut pas le sélectionner. Une ligne ou une colonne qui ne contient plus que des emplacements vides est retirée de la grille. Pour remettre une case à cet endroit, ouvrez l\'emplacement et choisissez « Transformer en case ». À ne pas confondre avec une case non affichée, que l\'on garde (avec ses médias et sa réponse) pour décaler les images.',
+    },
+    en: {
+      term: 'Empty slot',
+      definition: 'What a deleted cell becomes in the screen editor (“Delete” tool): a place in the grid without a cell, with a dotted outline. Nothing is shown there during the session and the participant cannot select it. A row or a column that only contains empty slots is removed from the grid. To put a cell back there, open the slot and choose “Turn into a cell”. Not to be confused with a cell that is not displayed, which is kept (with its media and answer) to shift the images.',
+    },
+    related: ['cell', 'grid', 'screen-editor'],
     guide: {page: 'creation', section: 'create-eval'},
   },
   {

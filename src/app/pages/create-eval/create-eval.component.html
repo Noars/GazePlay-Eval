@@ -172,7 +172,8 @@
                     <div class="stimuli-preview__cell"
                          [style.width.px]="cellSize"
                          [style.height.px]="cellSize"
-                         [class.is-hidden]="!isCellVisible(cell)">
+                         [class.is-hidden]="!isCellVisible(cell) && !isEmptySlot(cell)"
+                         [class.is-slot]="isEmptySlot(cell)">
                       @if (isCellVisible(cell)) {
                         <span class="stimuli-preview__badge" [class.is-good]="cell.goodAnswer === true">
                           <i class="bi" [class.bi-check-lg]="cell.goodAnswer === true" [class.bi-x-lg]="cell.goodAnswer !== true"></i>
@@ -189,7 +190,9 @@
                       @if (cell?.soundName) {
                         <span class="stimuli-preview__text"><i class="bi bi-music-note-beamed" aria-hidden="true"></i> {{ cell.soundName }}</span>
                       }
-                      @if (!cellHasMedia(cell)) {
+                      @if (isEmptySlot(cell)) {
+                        <span class="stimuli-preview__text stimuli-preview__state">{{ 'editor.cell.emptySlotLabel' | t }}</span>
+                      } @else if (!cellHasMedia(cell)) {
                         <span class="stimuli-preview__text stimuli-preview__state">{{ (isCellVisible(cell) ? 'editor.cell.emptyVisible' : 'editor.cell.emptyHidden') | t }}</span>
                       } @else if (!isCellVisible(cell)) {
                         <span class="stimuli-preview__text stimuli-preview__state">{{ 'editor.cell.notDisplayed' | t }}</span>
@@ -203,6 +206,7 @@
                   <li class="grid-summary__item"><i class="bi bi-eye" aria-hidden="true"></i> {{ 'editor.summary.visible' | t: {count: summary.visible, good: summary.good} }}</li>
                   <li class="grid-summary__item"><i class="bi bi-square" aria-hidden="true"></i> {{ 'editor.summary.visibleEmpty' | t: {count: summary.visibleEmpty} }}</li>
                   <li class="grid-summary__item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'editor.summary.hidden' | t: {count: summary.hidden} }}</li>
+                  <li class="grid-summary__item"><i class="bi bi-dash-square-dotted" aria-hidden="true"></i> {{ 'editor.summary.emptySlots' | t: {count: summary.emptySlots} }}</li>
                 </ul>
                 @if (hasSounds()) {
                   <div class="sound-list">
