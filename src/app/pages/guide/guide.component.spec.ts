@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { GuideComponent } from './guide.component';
 
 describe('GuideComponent', () => {
@@ -71,5 +71,37 @@ describe('GuideComponent', () => {
 
   it('terme inconnu → pas de lien de retour', async () => {
     expect((await openFrom('inconnu')).querySelector('.glossary-return')).toBeNull();
+  });
+
+  it('« Retour au lexique » reste affiché en passant à une autre page du guide (sans paramètre)', async () => {
+    const params = new BehaviorSubject(convertToParamMap({lexique: 'cell'}));
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [GuideComponent],
+      providers: [{provide: ActivatedRoute, useValue: {queryParamMap: params}}],
+    }).compileComponents();
+    const guide = TestBed.createComponent(GuideComponent);
+    guide.detectChanges();
+
+    params.next(convertToParamMap({}));
+    guide.detectChanges();
+
+    const link = guide.nativeElement.querySelector('.glossary-return') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#/lexique#term-cell');
+  });
+
+  it('les boutons flottants restent dans le guide (collants, pas fixes) pour ne pas couvrir le pied de page', async () => {
+    const host = await openFrom('cell');
+    document.body.appendChild(host);
+    try {
+      const bar = host.querySelector('.guide-floating-actions') as HTMLElement;
+      expect(bar.contains(host.querySelector('.scroll-bottom-button'))).toBe(true);
+      expect(bar.contains(host.querySelector('.glossary-return'))).toBe(true);
+      expect(getComputedStyle(bar).position).toBe('sticky');
+      expect(getComputedStyle(host.querySelector('.glossary-return')!).position).not.toBe('fixed');
+      expect(getComputedStyle(host.querySelector('.scroll-bottom-button')!).position).not.toBe('fixed');
+    } finally {
+      host.remove();
+    }
   });
 });

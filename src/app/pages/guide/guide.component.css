@@ -346,24 +346,35 @@
   font-weight: 700;
 }
 
-.scroll-bottom-button {
-  position: fixed;
-  bottom: var(--gp-space-4);
-  left: var(--gp-space-4);
-  z-index: 900;
+/*
+ * Boutons flottants : collés au bas de la fenêtre pendant la lecture (position collante),
+ * ils s'arrêtent à la fin du guide, au-dessus du pied de page, au lieu de le recouvrir.
+ * La barre laisse passer les clics vers le texte qu'elle survole ; seuls ses boutons les reçoivent.
+ */
+:host {
+  display: block;
 }
 
-/* « Retour au lexique », visible où que l'on soit dans la page quand on vient du lexique. */
+.guide-floating-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gp-space-2);
+  margin-top: var(--gp-space-4);
+  padding: 0 var(--gp-space-4) var(--gp-space-4);
+  pointer-events: none;
+}
+
+.guide-floating-actions > * {
+  pointer-events: auto;
+}
+
+/* « Retour au lexique », à droite même sans le bouton de défilement. */
 .glossary-return {
-  position: fixed;
-  right: var(--gp-space-4);
-  bottom: var(--gp-space-4);
-  z-index: 900;
+  margin-left: auto;
   box-shadow: var(--gp-shadow-md);
-}
-
-@media (min-width: 992px) {
-  .scroll-bottom-button {
-    left: calc(var(--gp-sidebar-width) + var(--gp-space-4));
-  }
 }
