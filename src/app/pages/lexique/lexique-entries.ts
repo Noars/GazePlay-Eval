@@ -283,19 +283,32 @@ export const LEXIQUE_ENTRIES: readonly LexiqueEntry[] = [
       term: 'Grid',
       definition: 'On a stimulus screen: the layout of the cells in rows and columns. Its size is set in the screen settings (“Grid” button of the screen editor).',
     },
-    related: ['cell', 'stimuli-screen', 'screen-editor'],
+    related: ['cell', 'grid-tools', 'stimuli-screen', 'screen-editor'],
+  },
+  {
+    id: 'grid-tools',
+    fr: {
+      term: 'Outils de la grille',
+      definition: 'Boutons placés au-dessus de la grille dans l\'éditeur d\'un écran de stimuli. « Dupliquer » copie une case vers une autre case ou un emplacement vide ; « Échanger » intervertit deux cases, ou déplace une case vers un emplacement vide ; « Sélection multiple » permet de choisir plusieurs cases puis de les supprimer ensemble ; « Supprimer » transforme la case choisie en emplacement vide, après confirmation. Les cases choisies pour une suppression sont entourées et cochées. « Annuler » revient sur les dernières actions tant que vous restez dans l\'écran. Chaque outil s\'utilise aussi au clavier (flèches et Entrée).',
+    },
+    en: {
+      term: 'Grid tools',
+      definition: 'The buttons above the grid in the editor of a stimulus screen. “Duplicate” copies a cell to another cell or to an empty slot; “Swap” swaps two cells, or moves a cell to an empty slot; “Multiple selection” lets you choose several cells and then delete them together; “Delete” turns the chosen cell into an empty slot, after a confirmation. The cells chosen for deletion are outlined and ticked. “Undo” reverts the last actions as long as you stay in the screen. Each tool can also be used with the keyboard (arrows and Enter).',
+    },
+    related: ['grid', 'cell', 'empty-slot', 'screen-editor'],
+    guide: {page: 'creation', section: 'create-eval'},
   },
   {
     id: 'cell',
     fr: {
       term: 'Case',
-      definition: 'Zone de la grille d\'un écran de stimuli, que le participant sélectionne du regard pendant la passation. Une case peut contenir une image, un son, les deux, ou rien, et elle est marquée comme bonne ou mauvaise réponse. « Afficher la case » (Oui / Non) indique si elle apparaît pendant la passation, qu\'elle contienne ou non des médias : une nouvelle case est vide et sur « Oui ». Une case non affichée est hachurée dans l\'éditeur d\'écran ; elle garde sa place dans la grille (utile pour décaler les images), le participant ne peut pas la sélectionner et elle ne compte jamais comme bonne réponse. Une case supprimée devient un emplacement vide. Le nombre de cases à sélectionner ne peut pas dépasser le nombre de cases affichées. Une case se configure dans le panneau qui s\'ouvre quand on la sélectionne dans l\'éditeur d\'écran.',
+      definition: 'Zone de la grille d\'un écran de stimuli, que le participant sélectionne du regard pendant la passation. Une case peut contenir une image, un son, les deux, ou rien, et elle est marquée comme bonne ou mauvaise réponse. « Afficher la case » (Oui / Non) indique si elle apparaît pendant la passation, qu\'elle contienne ou non des médias : une nouvelle case est vide et sur « Oui ». Une case non affichée est hachurée dans l\'éditeur d\'écran ; elle garde sa place dans la grille (utile pour décaler les images, si les stimuli ne sont pas placés aléatoirement), le participant ne peut pas la sélectionner et elle ne compte jamais comme bonne réponse. Une case supprimée devient un emplacement vide. Le nombre de cases à sélectionner ne peut pas dépasser le nombre de cases affichées. Une case se configure dans le panneau qui s\'ouvre quand on la sélectionne dans l\'éditeur d\'écran.',
     },
     en: {
       term: 'Cell',
-      definition: 'An area of the grid of a stimulus screen, which the participant selects with their eyes during the session. A cell can contain an image, a sound, both, or nothing, and it is marked as a correct or wrong answer. “Display the cell” (Yes / No) says whether it appears during the session, whether or not it contains media: a new cell is empty and set to “Yes”. A cell that is not displayed is hatched in the screen editor; it keeps its place in the grid (useful to shift the images), the participant cannot select it and it never counts as a correct answer. A deleted cell becomes an empty slot. The number of cells to select cannot exceed the number of displayed cells. A cell is set up in the panel that opens when you select it in the screen editor.',
+      definition: 'An area of the grid of a stimulus screen, which the participant selects with their eyes during the session. A cell can contain an image, a sound, both, or nothing, and it is marked as a correct or wrong answer. “Display the cell” (Yes / No) says whether it appears during the session, whether or not it contains media: a new cell is empty and set to “Yes”. A cell that is not displayed is hatched in the screen editor; it keeps its place in the grid (useful to shift the images, if the stimuli are not placed randomly), the participant cannot select it and it never counts as a correct answer. A deleted cell becomes an empty slot. The number of cells to select cannot exceed the number of displayed cells. A cell is set up in the panel that opens when you select it in the screen editor.',
     },
-    related: ['grid', 'correct-answer', 'empty-slot', 'crop', 'screen-editor'],
+    related: ['grid', 'correct-answer', 'empty-slot', 'grid-tools', 'random-position', 'crop', 'screen-editor'],
     guide: {page: 'creation', section: 'create-eval'},
   },
   {
@@ -308,7 +321,7 @@ export const LEXIQUE_ENTRIES: readonly LexiqueEntry[] = [
       term: 'Empty slot',
       definition: 'What a deleted cell becomes in the screen editor (“Delete” tool): a place in the grid without a cell, with a dotted outline. Nothing is shown there during the session and the participant cannot select it. A row or a column that only contains empty slots is removed from the grid. To put a cell back there, open the slot and choose “Turn into a cell”. Not to be confused with a cell that is not displayed, which is kept (with its media and answer) to shift the images.',
     },
-    related: ['cell', 'grid', 'screen-editor'],
+    related: ['cell', 'grid', 'grid-tools', 'random-position', 'screen-editor'],
     guide: {page: 'creation', section: 'create-eval'},
   },
   {
@@ -415,13 +428,13 @@ export const LEXIQUE_ENTRIES: readonly LexiqueEntry[] = [
     id: 'random-position',
     fr: {
       term: 'Position aléatoire des stimuli',
-      definition: 'Option d\'un écran de stimuli, réglée dans GazePlay-Eval : pendant la passation, les cases de la grille sont placées aléatoirement, afin que le participant ne puisse pas se fier à leur position.',
+      definition: 'Option d\'un écran de stimuli, réglée dans GazePlay-Eval : pendant la passation, les cases de la grille sont placées aléatoirement, afin que le participant ne puisse pas se fier à leur position. Toutes les cases sont mélangées, y compris les cases non affichées et les emplacements vides : les espaces qu\'ils laissent changent donc aussi de place.',
     },
     en: {
       term: 'Random stimulus position',
-      definition: 'An option of a stimulus screen, set in GazePlay-Eval: during the session, the cells of the grid are placed randomly, so that the participant cannot rely on their position.',
+      definition: 'An option of a stimulus screen, set in GazePlay-Eval: during the session, the cells of the grid are placed randomly, so that the participant cannot rely on their position. All the cells are shuffled, including cells not displayed and empty slots: the gaps they leave therefore move too.',
     },
-    related: ['stimuli-screen', 'grid'],
+    related: ['stimuli-screen', 'grid', 'cell', 'empty-slot'],
   },
   {
     id: 'hide-after-selection',

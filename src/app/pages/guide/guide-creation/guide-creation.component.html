@@ -279,6 +279,8 @@
           <li><strong>Cells taken into account</strong>: <strong>All</strong> (any selected cell counts, as long as the
             participant selects the required number) or <strong>Correct answers</strong> (only cells marked as correct
             answers count).</li>
+          <li><strong>Number of stimuli to select</strong>: at most the number of displayed cells (cells not displayed and
+            empty slots do not count).</li>
           <li><strong>Screen sound</strong>: <strong>Play a sound?</strong> then <strong>Choose a sound</strong>, for a
             sound played on the screen.</li>
         </ul>
@@ -298,7 +300,9 @@
           <li><strong>Display the cell</strong>: <strong>Yes</strong> or <strong>No</strong>, for any cell, with or without
             media. A cell not displayed does not appear during the assessment and cannot be selected; its image and sound
             stay in the assessment, but it is never a correct answer for GazePlay-Learning (its answer is kept for the
-            day you display it again). Cells not displayed are used, for example, to shift the images during the session.
+            day you display it again). Cells not displayed are used, for example, to shift the images during the session, with
+            a fixed order only: with <strong>Place the stimuli randomly</strong>, GazePlay-Learning shuffles all the cells,
+            including cells not displayed and empty slots, so the gaps they leave move too.
             An empty cell that is not displayed becomes displayed with its first image or sound; otherwise, adding,
             replacing or removing media does not change its display.</li>
           <li><strong>Answer</strong> (displayed cells only): <strong>Correct answer</strong> or <strong>Wrong
@@ -315,21 +319,23 @@
           makes it an empty displayed cell.</p>
 
         <p><strong>Adding cells</strong>: increase the number of rows or columns in <strong>Grid</strong>, or click a
-          <strong>+</strong> button that appears when the mouse hovers over a cell at the edge of the grid (a row or a
-          column is added). New cells are empty and displayed: the participant can select them, so add an image or a
+          <strong>+</strong> button that appears when the mouse hovers over a cell at the edge of the grid (on a touch
+          screen, around the open cell): a row or a column is added. New cells are empty and displayed: the participant can select them, so add an image or a
           sound, or choose <strong>No</strong> in <strong>Display the cell</strong>. Lowering the number of rows or columns removes
           the last row or the right-hand column; the other cells keep their place (<strong>Undo</strong> brings the
           removed cells back).</p>
 
         <p><strong>The grid toolbar</strong>:</p>
         <ul class="guide-list">
-          <li><strong>Duplicate</strong>: choose the cell to copy, then the destination cell. If the destination already
-            has content, you are asked whether to <strong>Replace</strong> it.</li>
+          <li><strong>Duplicate</strong>: choose the cell to copy, then the destination, a cell or an empty slot. If the
+            destination already has content, you are asked whether to <strong>Replace</strong> it.</li>
           <li><strong>Swap</strong>: choose two cells to swap them, or a cell and an empty slot to move it.</li>
-          <li><strong>Multiple selection</strong>: select several cells, then <strong>Delete selection</strong>.</li>
-          <li><strong>Delete</strong>: choose the cell to remove; after a confirmation, it becomes an <strong>empty
-            slot</strong> (nothing is shown there during the session). A row or a column that only contains empty slots
-            is removed from the grid, which keeps at least one cell.</li>
+          <li><strong>Multiple selection</strong>: select several cells (they are outlined and ticked; clicking a cell
+            again removes it from the selection; empty slots cannot be selected), then <strong>Delete selection</strong>.</li>
+          <li><strong>Delete</strong>: choose the cell to remove; it is outlined and ticked as in multiple selection, and a
+            question gives its number. After a confirmation, it becomes an <strong>empty slot</strong> (nothing is shown
+            there during the session); <strong>Cancel</strong> in the question keeps it. A row or a column that only
+            contains empty slots is removed from the grid, which keeps at least one cell.</li>
           <li><strong>Undo</strong>: undoes the last action (up to the last 20 actions), as long as you stay in this screen.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Zoom out</strong> /
             <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Zoom in</strong>: shrink or enlarge the grid, handy for large grids. If the grid is wider than the
@@ -356,8 +362,9 @@
         <ul class="guide-list">
           <li><strong>Summary</strong>: name, results format, participant fields and number of screens of each type.</li>
           <li><strong>Points to check</strong>: possible oversights, for example an assessment without a name or without
-            screens, an instruction screen with no text or no file, a grid with no image or sound, or a screen sound
-            enabled without a file. These points do not prevent export.</li>
+            screens, an instruction screen with no text or no file, a grid with no displayed cell or whose displayed cells
+            have no image or sound, displayed cells left empty (the participant will be able to select them), or a screen
+            sound enabled without a file. These points do not prevent export.</li>
           <li><strong>Files not read by GazePlay-Learning</strong>: at least one file is in a format GazePlay-Learning
             cannot read. Each file is listed with its screen; preferably replace them at step 4. You can still export the
             <code>.zip</code> after confirming. The <code>.gpSave</code> is not affected.</li>
@@ -674,6 +681,8 @@
           <li><strong>Cases prises en compte</strong> : <strong>Tout</strong> (toute case sélectionnée compte, du moment
             que le participant en sélectionne le nombre demandé) ou <strong>Bonnes réponses</strong> (seules les cases
             marquées comme bonnes réponses comptent).</li>
+          <li><strong>Nombre de stimuli à sélectionner</strong> : au plus le nombre de cases affichées (les cases non
+            affichées et les emplacements vides ne comptent pas).</li>
           <li><strong>Son de l'écran</strong> : <strong>Jouer un son ?</strong> puis <strong>Choisir un son</strong>,
             pour un son diffusé sur l'écran.</li>
         </ul>
@@ -696,8 +705,11 @@
             sans média. Une case non affichée n'apparaît pas pendant l'évaluation et ne peut pas être sélectionnée ; son
             image et son son restent dans l'évaluation, mais elle n'est jamais une bonne réponse pour GazePlay-Learning (sa
             réponse est conservée pour le jour où vous l'affichez à nouveau). Les cases non affichées servent par exemple
-            à décaler les images pendant la passation. Une case vide non affichée devient affichée avec sa première image
-            ou son premier son ; sinon, ajouter, remplacer ou retirer un média ne change pas son affichage.</li>
+            à décaler les images pendant la passation, en ordre fixe seulement : avec <strong>Placer les stimuli
+            aléatoirement</strong>, GazePlay-Learning mélange toutes les cases, y compris les cases non affichées et les
+            emplacements vides, et les espaces laissés changent donc de place. Une case vide non affichée devient affichée
+            avec sa première image ou son premier son ; sinon, ajouter, remplacer ou retirer un média ne change pas son
+            affichage.</li>
           <li><strong>Réponse</strong> (cases affichées seulement) : <strong>Bonne réponse</strong> ou <strong>Mauvaise
             réponse</strong>. Une case vide affichée peut, elle aussi, être une bonne réponse.</li>
           <li><strong>Image</strong> et <strong>Son</strong> : chaque rangée indique le fichier actuel (ou « aucune »,
@@ -713,21 +725,25 @@
           case</strong>, qui en fait une case vide affichée.</p>
 
         <p><strong>Ajouter des cases</strong> : augmentez le nombre de lignes ou de colonnes dans <strong>Grille</strong>,
-          ou cliquez sur un bouton <strong>+</strong> qui apparaît au survol d'une case au bord de la grille (une ligne ou
-          une colonne est ajoutée). Les nouvelles cases sont vides et affichées : le participant peut les sélectionner,
+          ou cliquez sur un bouton <strong>+</strong> qui apparaît au survol d'une case au bord de la grille (sur un écran
+          tactile, autour de la case ouverte) : une ligne ou une colonne est ajoutée. Les nouvelles cases sont vides et affichées : le participant peut les sélectionner,
           ajoutez-y une image ou un son, ou choisissez <strong>Non</strong> dans <strong>Afficher la case</strong>. Diminuer le nombre de
           lignes ou de colonnes retire la dernière ligne ou la colonne de droite ; les autres cases gardent leur place
           (<strong>Annuler</strong> rétablit les cases retirées).</p>
 
         <p><strong>La barre d'outils de la grille</strong> :</p>
         <ul class="guide-list">
-          <li><strong>Dupliquer</strong> : choisissez la case à copier, puis la case de destination. Si la destination
-            a déjà un contenu, il vous est demandé si vous voulez la <strong>Remplacer</strong>.</li>
+          <li><strong>Dupliquer</strong> : choisissez la case à copier, puis la destination, case ou emplacement vide. Si
+            la destination a déjà un contenu, il vous est demandé si vous voulez la <strong>Remplacer</strong>.</li>
           <li><strong>Échanger</strong> : choisissez deux cases pour les intervertir, ou une case et un emplacement vide pour la déplacer.</li>
-          <li><strong>Sélection multiple</strong> : sélectionnez plusieurs cases, puis <strong>Supprimer la sélection</strong>.</li>
-          <li><strong>Supprimer</strong> : choisissez la case à retirer ; après confirmation, elle devient un
-            <strong>emplacement vide</strong> (rien n'y est affiché pendant la passation). Une ligne ou une colonne qui ne
-            contient plus que des emplacements vides est retirée de la grille, qui garde au moins une case.</li>
+          <li><strong>Sélection multiple</strong> : sélectionnez plusieurs cases (elles sont entourées et cochées ; un
+            nouveau clic retire une case de la sélection ; les emplacements vides ne peuvent pas être sélectionnés), puis
+            <strong>Supprimer la sélection</strong>.</li>
+          <li><strong>Supprimer</strong> : choisissez la case à retirer ; elle est entourée et cochée comme en sélection
+            multiple, et une question rappelle son numéro. Après confirmation, elle devient un <strong>emplacement
+            vide</strong> (rien n'y est affiché pendant la passation) ; <strong>Annuler</strong> dans la question la garde.
+            Une ligne ou une colonne qui ne contient plus que des emplacements vides est retirée de la grille, qui garde au
+            moins une case.</li>
           <li><strong>Annuler</strong> : annule la dernière action (jusqu'aux 20 dernières), tant que vous restez dans cet écran.</li>
           <li><i class="bi bi-zoom-out" aria-hidden="true"></i> <strong>Réduire l'aperçu</strong> /
             <i class="bi bi-zoom-in" aria-hidden="true"></i> <strong>Agrandir l'aperçu</strong> : utiles pour les grandes grilles. Si la grille est plus large que la
@@ -754,8 +770,9 @@
         <ul class="guide-list">
           <li><strong>Récapitulatif</strong> : nom, format des résultats, champs participant et nombre d'écrans de chaque type.</li>
           <li><strong>Points à vérifier</strong> : des oublis possibles, par exemple une évaluation sans nom ou sans
-            écran, un écran d'instruction sans texte ou sans fichier, une grille sans image ni son, ou un son d'écran
-            activé sans fichier. Ces points n'empêchent pas l'export.</li>
+            écran, un écran d'instruction sans texte ou sans fichier, une grille sans case affichée ou dont aucune case
+            affichée n'a d'image ni de son, des cases affichées restées vides (le participant pourra les sélectionner), ou
+            un son d'écran activé sans fichier. Ces points n'empêchent pas l'export.</li>
           <li><strong>Fichiers non lus par GazePlay-Learning</strong> : au moins un fichier est dans un format que
             GazePlay-Learning ne lit pas. Chaque fichier est listé avec son écran ; remplacez-les de préférence à
             l'étape 4. L'export du <code>.zip</code> reste possible après confirmation. Le <code>.gpSave</code> n'est pas
