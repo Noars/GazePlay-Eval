@@ -1,6 +1,8 @@
 import {Injectable} from '@angular/core';
 import JSZip from 'jszip';
-import {saveAs} from 'file-saver';
+// Appel par l'objet du module (et non par une fonction importée) : les tests peuvent ainsi
+// remplacer `FileSaver.saveAs` sans déclencher de vrai téléchargement.
+import FileSaver from 'file-saver';
 import {SaveService} from '../save/save.service';
 import {
   instructionScreenConstKey,
@@ -16,6 +18,22 @@ import {
 } from '../../shared/screenModel';
 import {saveModel, saveModelDefault} from '../../shared/saveModel';
 import {IndexedDBService} from '../indexedDB/indexed-db.service';
+import {exportStimuliCell, normalizeStimuliCell} from '../../shared/stimuli-cells';
+
+/**
+ * Média de l'évaluation impossible à lire au moment du téléchargement, ni depuis le fichier
+ * gardé en mémoire ni depuis la copie du navigateur (IndexedDB).
+ */
+export class MediaReadError extends Error {
+  /** Numéro (à partir de 1) et nom de l'écran concerné, renseignés par la boucle sur les écrans. */
+  screenNumber?: number;
+  screenName?: string;
+
+  constructor(readonly fileName: string, cause: unknown) {
+    super(`Média illisible : « ${fileName} »`, {cause});
+    this.name = 'MediaReadError';
+  }
+}
 
 @Injectable({
   providedIn: 'root'
@@ -39,7 +57,51 @@ export class DownloadService {
     return f instanceof File || f instanceof Blob;
   }
 
-  async generateEvalZip(saveService: SaveService) {
+  /**
+   * Lit le contenu d'un média à mettre dans l'archive.
+   *
+   * Le fichier gardé en mémoire est essayé d'abord. Il peut être illisible : un fichier
+   * choisi dans une version précédente de l'application, ou avant un rechargement manqué,
+   * reste un lien vers le disque, qui échoue si le fichier a été déplacé. La copie du
+   * navigateur (`idbId`) est alors utilisée.
+   * @returns le contenu, ou `null` si le média n'existe nulle part (il est alors omis, comme avant).
+   * @throws MediaReadError si le média existe mais qu'aucune de ses copies ne se lit.
+   */
+  private async readMedia(inMemory: unknown, idbId: string, fileName: string): Promise<ArrayBuffer | null> {
+    let failure: unknown = null;
+    if (this.isValidFile(inMemory)) {
+      try {
+        return await inMemory.arrayBuffer();
+      } catch (error) {
+        failure = error;
+      }
+    }
+    const stored = await this.getFileFromIDB(idbId);
+    if (stored) {
+      try {
+        return await stored.arrayBuffer();
+      } catch (error) {
+        failure = error;
+      }
+    }
+    if (failure) throw new MediaReadError(fileName, failure);
+    return null;
+  }
+
+  /** Rattache une erreur de lecture de média à l'écran qui la contient (numéro et nom). */
+  private withScreen(error: unknown, index: number, screen: screenTypeModel): unknown {
+    if (error instanceof MediaReadError && error.screenNumber === undefined) {
+      error.screenNumber = index + 1;
+      error.screenName = screen.name;
+    }
+    return error;
+  }
+
+  /**
+   * Génère et télécharge le `.zip` destiné à GazePlay-Learning pour l'évaluation en cours.
+   * La promesse se résout une fois l'archive générée (rejette en cas d'erreur).
+   */
+  async generateEvalZip(saveService: SaveService): Promise<void> {
     const zip = new JSZip();
 
     const evalData = saveService.dataAuto.listScreens;
@@ -47,35 +109,38 @@ export class DownloadService {
 
     for (let i = 0; i < evalData.length; i++) {
       const screen = this.withDefaultValues(evalData[i]);
-      switch (screen.type) {
+      try {
+        switch (screen.type) {
 
-        case transitionScreenConstModel:
-          this.generateTransitionScreen(screen, jsonData, true);
-          break;
+          case transitionScreenConstModel:
+            this.generateTransitionScreen(screen, jsonData, true);
+            break;
 
-        case instructionScreenConstModel:
-          if (screen.values[3] === "Texte") {
-            this.generateInstructionScreenText(screen, jsonData, true);
-          } else {
-            await this.generateInstructionScreenMedia(screen, jsonData, saveService.getEvalName(), zip, true);
-          }
-          break;
+          case instructionScreenConstModel:
+            if (screen.values[3] === "Texte") {
+              this.generateInstructionScreenText(screen, jsonData, true);
+            } else {
+              await this.generateInstructionScreenMedia(screen, jsonData, saveService.getEvalName(), zip, true);
+            }
+            break;
 
-        case stimuliScreenConstModel:
-          await this.generateStimuliScreen(screen, jsonData, saveService.getEvalName(), zip, true);
-          break;
+          case stimuliScreenConstModel:
+            await this.generateStimuliScreen(screen, jsonData, saveService.getEvalName(), zip, true);
+            break;
 
-        default:
-          break;
+          default:
+            break;
+        }
+      } catch (error) {
+        throw this.withScreen(error, i, screen);
       }
     }
 
     zip.file(saveService.getEvalName() + '/evalData.json', JSON.stringify(jsonData, null, 2));
     zip.file(saveService.getEvalName() + '/evalInfo.json', JSON.stringify(this.getInfoEval(saveService), null, 2));
 
-    zip.generateAsync({type: 'blob'}).then(content => {
-      saveAs(content, saveService.getEvalName() + '-gazeplayEval.zip');
-    });
+    const content = await zip.generateAsync({type: 'blob'});
+    FileSaver.saveAs(content, saveService.getEvalName() + '-gazeplayEval.zip');
   }
 
   /**
@@ -235,12 +300,8 @@ export class DownloadService {
 
     if (mediaType !== 'Texte' && instructionValues[4]) {
       const idbId = instructionValues[8] || `${evalName}/${instructionValues[4]}`;
-      let mediaFile: File | Blob | null = this.isValidFile(instructionValues[5]) ? instructionValues[5] : null;
-      if (!mediaFile) {
-        mediaFile = await this.getFileFromIDB(idbId);
-      }
-      if (mediaFile) {
-        const mediaArrayBuffer = await mediaFile.arrayBuffer();
+      const mediaArrayBuffer = await this.readMedia(instructionValues[5], idbId, instructionValues[4]);
+      if (mediaArrayBuffer) {
         const folder = mediaType === 'Image' ? 'images' : mediaType === 'Video' ? 'videos' : 'audio';
         zip.file(evalName + '/' + folder + '/' + instructionValues[4], mediaArrayBuffer);
       }
@@ -267,21 +328,17 @@ export class DownloadService {
       const entryNameImageFile: string = entry.imageName;
       const entryNameSoundFile: string = entry.soundName;
 
-      let entryImageFile: File | Blob | null = this.isValidFile(entry.imageFile) ? entry.imageFile : null;
-      if (!entryImageFile && entryNameImageFile) {
-        entryImageFile = await this.getFileFromIDB(entry.imageId || `${evalName}/${entryNameImageFile}`);
-      }
-      if (entryImageFile) {
-        const arrayImageFileBuffer = await entryImageFile.arrayBuffer();
+      const arrayImageFileBuffer = entryNameImageFile
+        ? await this.readMedia(entry.imageFile, entry.imageId || `${evalName}/${entryNameImageFile}`, entryNameImageFile)
+        : null;
+      if (arrayImageFileBuffer) {
         zip.file(evalName + '/images/' + entryNameImageFile, arrayImageFileBuffer);
       }
 
-      let entrySoundFile: File | Blob | null = this.isValidFile(entry.soundFile) ? entry.soundFile : null;
-      if (!entrySoundFile && entryNameSoundFile) {
-        entrySoundFile = await this.getFileFromIDB(entry.soundId || `${evalName}/${entryNameSoundFile}`);
-      }
-      if (entrySoundFile) {
-        const arraySoundFileBuffer = await entrySoundFile.arrayBuffer();
+      const arraySoundFileBuffer = entryNameSoundFile
+        ? await this.readMedia(entry.soundFile, entry.soundId || `${evalName}/${entryNameSoundFile}`, entryNameSoundFile)
+        : null;
+      if (arraySoundFileBuffer) {
         zip.file(evalName + '/audio/' + entryNameSoundFile, arraySoundFileBuffer);
       }
 
@@ -289,18 +346,16 @@ export class DownloadService {
       delete entry.soundFile;
       delete entry.imageId;
       delete entry.soundId;
-      // L'attribut `hidden` est interne à l'éditeur (cases masquées de la grille) :
-      // on ne l'exporte pas dans le .gpeval final, contrairement au .gpSave.
-      delete entry.hidden;
+      // `visible` est exporté dans les deux formats (lu par GazePlay-Learning) ; l'ancien
+      // `hidden` est retiré. Dans le .zip, une case non affichée n'est jamais une bonne
+      // réponse ; le .gpSave garde la réponse choisie (rétablie si la case est réaffichée).
+      if (zipMode) exportStimuliCell(entry); else normalizeStimuliCell(entry);
     }
 
-    let audioFile: File | Blob | null = this.isValidFile(stimuliValues[11]) ? stimuliValues[11] : null;
-    if (!audioFile && stimuliValues[10]) {
-      const soundId = stimuliValues[13] || `${evalName}/${stimuliValues[10]}`;
-      audioFile = await this.getFileFromIDB(soundId);
-    }
-    if (audioFile) {
-      const audioArrayBuffer = await audioFile.arrayBuffer();
+    const audioArrayBuffer = stimuliValues[10]
+      ? await this.readMedia(stimuliValues[11], stimuliValues[13] || `${evalName}/${stimuliValues[10]}`, stimuliValues[10])
+      : null;
+    if (audioArrayBuffer) {
       zip.file(evalName + '/audio/' + stimuliValues[10], audioArrayBuffer);
     }
     stimuliValues.splice(11, 1);
@@ -317,17 +372,32 @@ export class DownloadService {
   }
 
   /**
-   * Génère un fichier ZIP à partir d'une évaluation sauvegardée.
+   * Génère et télécharge le `.gpSave` (archive réimportable) d'une évaluation sauvegardée.
    * @param saveData l'évaluation à convertir en fichier ZIP.
+   * @returns `true` si le fichier a été généré, `false` en cas d'erreur (déjà journalisée).
    */
-  async generateSlotZip(saveData: saveModel): Promise<void> {
+  async generateSlotZip(saveData: saveModel): Promise<boolean> {
     try {
-      const zip = new JSZip();
-      const evalName = saveData.nomEval || 'GazePlayEvalDefaultName';
-      const jsonData: any[] = [];
+      await this.generateSlotZipOrThrow(saveData);
+      return true;
+    } catch (err) {
+      console.error('[generateSlotZip] erreur:', err);
+      return false;
+    }
+  }
 
-      for (const rawScreen of saveData.listScreens) {
-        const screen = this.withDefaultValues(rawScreen);
+  /**
+   * Comme `generateSlotZip`, mais rejette en cas d'erreur, pour que l'appelant puisse
+   * nommer le média illisible (`MediaReadError`).
+   */
+  async generateSlotZipOrThrow(saveData: saveModel): Promise<void> {
+    const zip = new JSZip();
+    const evalName = saveData.nomEval || 'GazePlayEvalDefaultName';
+    const jsonData: any[] = [];
+
+    for (let i = 0; i < saveData.listScreens.length; i++) {
+      const screen = this.withDefaultValues(saveData.listScreens[i]);
+      try {
         switch (screen.type) {
           case transitionScreenConstModel:
             this.generateTransitionScreen(screen, jsonData, false);
@@ -339,18 +409,16 @@ export class DownloadService {
             await this.generateStimuliScreenSlot(screen, jsonData, evalName, zip, false);
             break;
         }
+      } catch (error) {
+        throw this.withScreen(error, i, screen);
       }
-
-
-      zip.file(evalName + '/evalData.json', JSON.stringify(jsonData, null, 2));
-      zip.file(evalName + '/evalInfo.json', JSON.stringify(this.getInfoEvalFromSlot(saveData), null, 2));
-
-
-      const content = await zip.generateAsync({type: 'blob'});
-      saveAs(content, evalName + '-gazeplayEval.gpSave');
-    } catch (err) {
-      console.error('[generateSlotZip] erreur:', err);
     }
+
+    zip.file(evalName + '/evalData.json', JSON.stringify(jsonData, null, 2));
+    zip.file(evalName + '/evalInfo.json', JSON.stringify(this.getInfoEvalFromSlot(saveData), null, 2));
+
+    const content = await zip.generateAsync({type: 'blob'});
+    FileSaver.saveAs(content, evalName + '-gazeplayEval.gpSave');
   }
 
   /**
@@ -375,12 +443,8 @@ export class DownloadService {
 
     if (values[3] !== 'Texte' && values[4]) {
       const idbId = values[8] || `${evalName}/${values[4]}`;
-      let file: File | Blob | null = this.isValidFile(values[5]) ? values[5] : null;
-      if (!file) {
-        file = await this.getFileFromIDB(idbId);
-      }
-      if (file) {
-        const arrayBuffer = await file.arrayBuffer();
+      const arrayBuffer = await this.readMedia(values[5], idbId, values[4]);
+      if (arrayBuffer) {
         const folder = values[3] === 'Image' ? 'images' : values[3] === 'Video' ? 'videos' : 'audio';
         zip.file(`${evalName}/${folder}/${values[4]}`, arrayBuffer);
       }
@@ -405,36 +469,30 @@ export class DownloadService {
     for (const key in stimuliList) {
       const entry = stimuliList[key];
 
-      let imageFile: File | Blob | null = this.isValidFile(entry.imageFile) ? entry.imageFile : null;
-      if (!imageFile && entry.imageName) {
-        imageFile = await this.getFileFromIDB(entry.imageId || `${evalName}/${entry.imageName}`);
-      }
-      if (imageFile) {
-        const arrayBuffer = await imageFile.arrayBuffer();
-        zip.file(`${evalName}/images/${entry.imageName}`, arrayBuffer);
+      const image = entry.imageName
+        ? await this.readMedia(entry.imageFile, entry.imageId || `${evalName}/${entry.imageName}`, entry.imageName)
+        : null;
+      if (image) {
+        zip.file(`${evalName}/images/${entry.imageName}`, image);
       }
 
-      let soundFile: File | Blob | null = this.isValidFile(entry.soundFile) ? entry.soundFile : null;
-      if (!soundFile && entry.soundName) {
-        soundFile = await this.getFileFromIDB(entry.soundId || `${evalName}/${entry.soundName}`);
-      }
-      if (soundFile) {
-        const arrayBuffer = await soundFile.arrayBuffer();
-        zip.file(`${evalName}/audio/${entry.soundName}`, arrayBuffer);
+      const sound = entry.soundName
+        ? await this.readMedia(entry.soundFile, entry.soundId || `${evalName}/${entry.soundName}`, entry.soundName)
+        : null;
+      if (sound) {
+        zip.file(`${evalName}/audio/${entry.soundName}`, sound);
       }
 
       delete entry.imageFile;
       delete entry.soundFile;
+      if (zipMode) exportStimuliCell(entry); else normalizeStimuliCell(entry);
     }
 
-    let globalAudioFile: File | Blob | null = this.isValidFile(values[11]) ? values[11] : null;
-    if (!globalAudioFile && values[10]) {
-      const soundId = values[13] || `${evalName}/${values[10]}`;
-      globalAudioFile = await this.getFileFromIDB(soundId);
-    }
-    if (globalAudioFile) {
-      const arrayBuffer = await globalAudioFile.arrayBuffer();
-      zip.file(`${evalName}/audio/${values[10]}`, arrayBuffer);
+    const globalAudio = values[10]
+      ? await this.readMedia(values[11], values[13] || `${evalName}/${values[10]}`, values[10])
+      : null;
+    if (globalAudio) {
+      zip.file(`${evalName}/audio/${values[10]}`, globalAudio);
     }
 
     values.splice(11, 1);

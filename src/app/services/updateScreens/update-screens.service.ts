@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import {instructionScreenModel, stimuliScreenModel, transitionScreenModel} from '../../shared/screenModel';
+import {newStimuliCell} from '../../shared/stimuli-cells';
 
 @Injectable({
   providedIn: 'root'
@@ -44,7 +45,19 @@ export class UpdateScreensService {
     screenS.values[6] = value?.[5] ?? screenS.values[6];
     screenS.values[7] = value?.[6] ?? screenS.values[7];
     screenS.values[8] = value?.[7] ?? screenS.values[8];
+    fillGridCells(screenS);
 
     return screenS;
+  }
+}
+
+/** Nouvel écran de stimuli : une case vide et affichée par emplacement de la grille. */
+function fillGridCells(screen: stimuliScreenModel): void {
+  const rows = Number(screen.values[0]);
+  const cols = Number(screen.values[1]);
+  if (!Number.isInteger(rows) || rows < 1 || !Number.isInteger(cols) || cols < 1) return;
+  const cells = screen.values[12] ?? (screen.values[12] = {});
+  for (let i = 0; i < rows * cols; i++) {
+    cells[i] ??= newStimuliCell();
   }
 }

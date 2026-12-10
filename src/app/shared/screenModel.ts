@@ -36,6 +36,16 @@ export interface stimuliScreenValues {
   soundName?: string;
   soundFile?: File;
   goodAnswer?: Boolean;
+  /**
+   * Case affichée au participant (exportée, lue par GazePlay-Learning). Toujours vraie pour une
+   * case avec une image ou un son ; règles dans `shared/stimuli-cells.ts`.
+   */
+  visible?: boolean;
+  /**
+   * Emplacement vide (case supprimée) : seulement dans les sauvegardes et le `.gpSave`, jamais
+   * dans le `.zip` (exporté comme une case vide non affichée). Voir `shared/stimuli-cells.ts`.
+   */
+  emptySlot?: boolean;
 }
 export const stimuliScreenDico: { [key: number]: stimuliScreenValues } = {
   0:
@@ -46,7 +56,8 @@ export const stimuliScreenDico: { [key: number]: stimuliScreenValues } = {
       soundId: "",
       soundName: "",
       soundFile: undefined,
-      goodAnswer: false
+      goodAnswer: false,
+      visible: true
     }
 };
 export const stimuliScreenConstValue = [1, 1, false, 10, 1, 'Tout', 1, false, false, false, '', '', stimuliScreenDico];

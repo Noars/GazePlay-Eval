@@ -1,13 +1,19 @@
-<div class="d-flex justify-content-center p-4">
-  <div style="width:100%; max-width:800px">
-    <router-outlet></router-outlet>
-  </div>
-  <button
-    type="button"
-    class="scroll-bottom-button btn btn-primary rounded-circle shadow"
-    (click)="scrollToBottom()"
-    aria-label="Aller en bas de la page"
-  >
-    ↓
+<div class="gp-page">
+  <router-outlet></router-outlet>
+</div>
+<!-- Boutons collés au bas de la fenêtre, mais arrêtés à la fin du guide : ils ne couvrent jamais le pied de page. -->
+<div class="guide-floating-actions">
+  <button type="button"
+          class="scroll-bottom-button gp-btn gp-btn--secondary gp-btn--icon"
+          (click)="scrollToBottom()"
+          [attr.aria-label]="'guide.scrollBottom' | t"
+          [title]="'guide.scrollBottom' | t">
+    <i class="bi bi-arrow-down" aria-hidden="true"></i>
   </button>
+  @if (glossaryReturn(); as back) {
+    <a class="glossary-return gp-btn gp-btn--primary" [href]="back.href">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      {{ 'guide.backToGlossary' | t }}<span class="visually-hidden"> : {{ back.term }}</span>
+    </a>
+  }
 </div>
