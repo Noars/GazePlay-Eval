@@ -364,7 +364,7 @@
                    [class.is-slot]="isEmptySlot(cell)"
                    [class.is-active]="activeCellIndex === i"
                    [class.is-source]="duplicateSourceIndex === i || swapSourceIndex === i"
-                   [class.is-selected]="selectedCells.has(i)"
+                   [class.is-selected]="selectedCells.has(i) || isPendingDelete(i)"
                    [class.is-target]="duplicateMode && duplicateSourceIndex !== null && duplicateSourceIndex !== i"
                    [class.is-warning]="duplicateMode && duplicateSourceIndex !== null && duplicateSourceIndex !== i && cellHasMedia(cell)">
                 <button type="button"

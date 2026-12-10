@@ -1448,6 +1448,22 @@ describe('ModifyScreenComponent', () => {
 
   // ─── confirmDelete / cancelDelete ───────────────────────────────────────────
 
+  it('mode Supprimer — la case cliquée a le contour de la sélection multiple jusqu\'à la réponse', async () => {
+    createComponent(makeStimuliGrid(1, 2, { 0: cell({ imageName: 'a.png' }), 1: cell() }));
+    await fixture.whenStable();
+    component.toggleDeleteMode();
+    component.openStimuliData(1);
+    fixture.detectChanges();
+
+    const selected = fixture.nativeElement.querySelectorAll('.cell-slot.is-selected');
+    expect(selected.length).toBe(1);
+    expect(selected[0].querySelector('#stimuli-cell-1')).not.toBeNull();
+
+    component.cancelDelete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cell-slot.is-selected')).toBeNull();
+  });
+
   it('confirmDelete — supprime les cases en attente et libère les fichiers', async () => {
     const cells = {
       0: cell({ imageName: 'img.png', imageId: 'TestProject/img.png' }),

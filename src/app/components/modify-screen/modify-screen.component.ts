@@ -1194,6 +1194,11 @@ export class ModifyScreenComponent implements OnInit, OnDestroy {
     return this.i18n.t('editor.deleteCells.ask', {list});
   }
 
+  /** Case en attente de confirmation de suppression : même contour que la sélection multiple. */
+  isPendingDelete(index: number): boolean {
+    return this.pendingDeleteCells?.includes(index) ?? false;
+  }
+
   confirmDelete() {
     if (this.pendingDeleteCells) {
       this.performDelete(this.pendingDeleteCells);
